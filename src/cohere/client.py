@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import os
 import typing
 from concurrent.futures import ThreadPoolExecutor
@@ -40,7 +41,7 @@ def validate_args(obj: typing.Any, method_name: str, check_fn: typing.Callable[[
         return await method(*args, **kwargs)
 
     wrapped = _wrapped
-    if asyncio.iscoroutinefunction(method):
+    if inspect.iscoroutinefunction(method):
         wrapped = _async_wrapped
 
     wrapped.__name__ = method.__name__
@@ -111,7 +112,7 @@ def experimental_kwarg_decorator(func, deprecated_kwarg):
         return await func(*args, **kwargs)
 
     wrap = _wrapped
-    if asyncio.iscoroutinefunction(func):
+    if inspect.iscoroutinefunction(func):
         wrap = _async_wrapped
 
     wrap.__name__ = func.__name__
