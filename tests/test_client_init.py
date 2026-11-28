@@ -1,6 +1,8 @@
+import inspect
 import os
 import typing
 import unittest
+import warnings
 
 import cohere
 from cohere import ToolMessage, UserMessage, AssistantMessage
@@ -19,4 +21,13 @@ class TestClientInit(unittest.TestCase):
     def test_inits(self) -> None:
         cohere.Client(api_key="n/a")
         cohere.ClientV2(api_key="n/a")
+
+    def test_inits_without_deprecation_warnings(self) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            cohere.Client(api_key="n/a")
+            cohere.ClientV2(api_key="n/a")
+            async_client = cohere.AsyncClient(api_key="n/a")
+            cohere.AsyncClientV2(api_key="n/a")
+        self.assertTrue(inspect.iscoroutinefunction(async_client.chat))
 
