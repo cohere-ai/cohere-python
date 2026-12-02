@@ -1,4 +1,5 @@
 import asyncio
+import functools
 import logging
 import typing
 
@@ -9,6 +10,7 @@ if typing.TYPE_CHECKING:
     from cohere.client import AsyncClient, Client
 
 TOKENIZER_CACHE_KEY = "tokenizers"
+TOKENIZER_REQUEST_TIMEOUT = (10, 60)
 logger = logging.getLogger(__name__)
 
 
@@ -33,7 +35,8 @@ def get_hf_tokenizer(co: "Client", model: str) -> Tokenizer:
         # Skip the size logging, this is not critical.
         logger.warn(f"Failed to get the size of the tokenizer config: {e}")
 
-    response = requests.get(tokenizer_url)
+    response = requests.get(tokenizer_url, timeout=TOKENIZER_REQUEST_TIMEOUT)
+    response.raise_for_status()
     tokenizer = Tokenizer.from_str(response.text)
 
     co._cache_set(tokenizer_cache_key(model), tokenizer)
@@ -62,15 +65,20 @@ async def async_get_hf_tokenizer(co: "AsyncClient", model: str) -> Tokenizer:
     if not tokenizer_url:
         raise ValueError(f"No tokenizer URL found for model {model}")
 
+    loop = asyncio.get_running_loop()
+
     # Print the size of the tokenizer config before downloading it.
     try:
-        size = _get_tokenizer_config_size(tokenizer_url)
+        size = await loop.run_in_executor(None, _get_tokenizer_config_size, tokenizer_url)
         logger.info(f"Downloading tokenizer for model {model}. Size is {size} MBs.")
     except Exception as e:
         # Skip the size logging, this is not critical.
         logger.warn(f"Failed to get the size of the tokenizer config: {e}")
 
-    response = await asyncio.get_event_loop().run_in_executor(None, requests.get, tokenizer_url)
+    response = await loop.run_in_executor(
+        None, functools.partial(requests.get, tokenizer_url, timeout=TOKENIZER_REQUEST_TIMEOUT)
+    )
+    response.raise_for_status()
     tokenizer = Tokenizer.from_str(response.text)
 
     co._cache_set(tokenizer_cache_key(model), tokenizer)
@@ -92,7 +100,7 @@ async def async_local_detokenize(co: "AsyncClient", model: str, tokens: typing.S
 def _get_tokenizer_config_size(tokenizer_url: str) -> float:
     # Get the size of the tokenizer config before downloading it.
     # Content-Length is not always present in the headers (if transfer-encoding: chunked).
-    head_response = requests.head(tokenizer_url)
+    head_response = requests.head(tokenizer_url, timeout=TOKENIZER_REQUEST_TIMEOUT)
     size = None
     for header in ["x-goog-stored-content-length", "Content-Length"]:
         size = head_response.headers.get(header)
