@@ -87,12 +87,13 @@ def deprecated_function(fn_name: str) -> typing.Any:
 # `deprecated_kwarg` is the name of the experimental parameter, which can be a dot-separated string for nested parameters
 def experimental_kwarg_decorator(func, deprecated_kwarg):
     # Recursive utility function to check if a kwarg is present in the kwargs.
-    def check_kwarg(deprecated_kwarg: str, kwargs: typing.Dict[str, typing.Any]) -> bool:
-        if "." in deprecated_kwarg:
-            key, rest = deprecated_kwarg.split(".", 1)
-            if key in kwargs:
-                return check_kwarg(rest, kwargs[key])
-        return deprecated_kwarg in kwargs
+    def check_kwarg(deprecated_kwarg: str, kwargs: typing.Any) -> bool:
+        if not isinstance(kwargs, typing.Mapping):
+            return False
+        key, _, rest = deprecated_kwarg.partition(".")
+        if key not in kwargs:
+            return False
+        return check_kwarg(rest, kwargs[key]) if rest else True
 
     def _wrapped(*args, **kwargs):
         if check_kwarg(deprecated_kwarg, kwargs):
