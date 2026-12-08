@@ -96,16 +96,15 @@ def wait(
         timeout: Optional[float] = None,
         interval: float = 2,
 ) -> typing.Union[EmbedJob, DatasetsGetResponse]:
-    start_time = time.time()
+    deadline = None if timeout is None else time.monotonic() + timeout
     terminal_states = get_terminal_states()
     failed_states = get_failed_states()
 
     job = get_job(cohere, awaitable)
     while get_validation_status(job) not in terminal_states:
-        if timeout is not None and time.time() - start_time > timeout:
+        time.sleep(interval if deadline is None else max(0, min(interval, deadline - time.monotonic())))
+        if deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError(f"wait timed out after {timeout} seconds")
-
-        time.sleep(interval)
         print("...")
 
         job = get_job(cohere, awaitable)
@@ -142,16 +141,15 @@ async def async_wait(
         timeout: Optional[float] = None,
         interval: float = 10,
 ) -> typing.Union[EmbedJob, DatasetsGetResponse]:
-    start_time = time.time()
+    deadline = None if timeout is None else time.monotonic() + timeout
     terminal_states = get_terminal_states()
     failed_states = get_failed_states()
 
     job = await async_get_job(cohere, awaitable)
     while get_validation_status(job) not in terminal_states:
-        if timeout is not None and time.time() - start_time > timeout:
+        await asyncio.sleep(interval if deadline is None else max(0, min(interval, deadline - time.monotonic())))
+        if deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError(f"wait timed out after {timeout} seconds")
-
-        await asyncio.sleep(interval)
         print("...")
 
         job = await async_get_job(cohere, awaitable)
