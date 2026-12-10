@@ -1,6 +1,6 @@
 import base64
+import codecs
 import json
-import re
 import typing
 
 import httpx
@@ -136,16 +136,41 @@ stream_response_mapping: typing.Dict[str, typing.Any] = {
 
 
 def stream_generator(response: httpx.Response, endpoint: str) -> typing.Iterator[bytes]:
-    regex = r"{[^\}]*}"
+    # Both services answer with an AWS event stream. Bedrock "chunk" events carry
+    # {"bytes": "<base64 model output>"}, while SageMaker "PayloadPart" events carry
+    # the raw model output, in which a JSON object may span several events.
+    lazy_botocore()  # raises a helpful ImportError when the AWS extras are missing
+    from botocore.eventstream import EventStreamBuffer  # type: ignore
 
-    for _text in response.iter_lines():
-        match = re.search(regex, _text)
-        if match:
-            obj = json.loads(match.group())
-            if "bytes" in obj:
-                base64_payload = base64.b64decode(obj["bytes"]).decode("utf-8")
-                streamed_obj = json.loads(base64_payload)
-                if "event_type" in streamed_obj:
+    event_stream = EventStreamBuffer()
+    utf8 = codecs.getincrementaldecoder("utf-8")()
+    decoder = json.JSONDecoder()
+    buffer = ""
+
+    for chunk in response.iter_bytes():
+        event_stream.add_data(chunk)
+        for message in event_stream:
+            if message.headers.get(":message-type", "event") != "event":
+                continue
+            if message.headers.get(":event-type") == "PayloadPart":
+                text = utf8.decode(message.payload)
+            else:
+                obj = json.loads(message.payload)
+                if "bytes" not in obj:
+                    continue
+                text = base64.b64decode(obj["bytes"]).decode("utf-8")
+            buffer += text
+
+            # An object can only be completed by a "}", so skip parsing otherwise
+            # (keeps large objects split over many parts from being re-parsed each time).
+            while "}" in text:
+                buffer = buffer.lstrip()
+                try:
+                    streamed_obj, end = decoder.raw_decode(buffer)
+                except json.JSONDecodeError:
+                    break  # incomplete object, wait for the next event
+                buffer = buffer[end:]
+                if isinstance(streamed_obj, dict) and "event_type" in streamed_obj:
                     response_type = stream_response_mapping[endpoint]
                     parsed = typing.cast(response_type,  # type: ignore
                                          construct_type(type_=response_type, object_=streamed_obj))

@@ -250,3 +250,77 @@ class TestEmbedV4Params(unittest.TestCase):
 
             self.assertIsInstance(result, dict)
             self.assertEqual(result, by_type_embeddings)
+
+
+def _eventstream_frame(event_type: str, payload: bytes) -> bytes:
+    """Encode a single AWS eventstream message (application/vnd.amazon.eventstream)."""
+    import binascii
+    import struct
+
+    headers = b""
+    for name, value in ((":event-type", event_type), (":message-type", "event")):
+        headers += struct.pack("B", len(name)) + name.encode() + b"\x07"
+        headers += struct.pack(">H", len(value)) + value.encode()
+    prelude = struct.pack(">II", 12 + len(headers) + len(payload) + 4, len(headers))
+    prelude += struct.pack(">I", binascii.crc32(prelude))
+    message = prelude + headers + payload
+    return message + struct.pack(">I", binascii.crc32(message))
+
+
+class TestStreamGenerator(unittest.TestCase):
+    """stream_generator must decode both Bedrock and SageMaker response streams."""
+
+    events = [
+        {"event_type": "stream-start", "generation_id": "gen-1", "is_finished": False},
+        {"event_type": "text-generation", "text": "Hello", "is_finished": False},
+        {
+            "event_type": "stream-end",
+            "finish_reason": "COMPLETE",
+            "is_finished": True,
+            "response": {"text": "Hello", "generation_id": "gen-1", "meta": {"billed_units": {"output_tokens": 1}}},
+        },
+    ]
+
+    def _stream(self, body: bytes, chunk_size: int = 0) -> list:
+        from cohere.aws_client import stream_generator
+
+        content = body if not chunk_size else iter([body[i : i + chunk_size] for i in range(0, len(body), chunk_size)])
+        response = httpx.Response(200, content=content)
+        return [json.loads(line) for line in stream_generator(response, "chat")]
+
+    def test_bedrock_chunks(self) -> None:
+        import base64
+
+        body = b"".join(
+            _eventstream_frame(
+                "chunk", json.dumps({"bytes": base64.b64encode(json.dumps(e).encode()).decode()}).encode()
+            )
+            for e in self.events
+        )
+
+        events = self._stream(body)
+
+        self.assertEqual([e["event_type"] for e in events], ["stream-start", "text-generation", "stream-end"])
+        self.assertEqual(events[2]["response"]["text"], "Hello")
+
+    def test_sagemaker_payload_parts(self) -> None:
+        # SageMaker sends the raw model output as the event payload, and a JSON
+        # object may be split across PayloadParts.
+        raw = b"".join(json.dumps(e).encode() + b"\n" for e in self.events)
+        body = b"".join(_eventstream_frame("PayloadPart", raw[i : i + 40]) for i in range(0, len(raw), 40))
+
+        for chunk_size in (0, 7):  # also split the frames themselves across reads
+            events = self._stream(body, chunk_size)
+
+            self.assertEqual([e["event_type"] for e in events], ["stream-start", "text-generation", "stream-end"])
+            self.assertEqual(events[1]["text"], "Hello")
+            self.assertEqual(events[2]["response"]["text"], "Hello")
+
+    def test_sagemaker_multibyte_text_split_across_parts(self) -> None:
+        event = {"event_type": "text-generation", "text": "héllo 世界", "is_finished": False}
+        raw = json.dumps(event, ensure_ascii=False).encode()
+        body = b"".join(_eventstream_frame("PayloadPart", raw[i : i + 1]) for i in range(len(raw)))
+
+        events = self._stream(body)
+
+        self.assertEqual([e["text"] for e in events], ["héllo 世界"])
