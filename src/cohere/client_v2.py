@@ -8,9 +8,26 @@ from .config import embed_stream_batch_size
 from .core import RequestOptions
 from .environment import ClientEnvironment
 from .manually_maintained.streaming_embed import StreamedEmbedding, extract_embeddings_from_response
-from .types import EmbedInput, EmbedInputType, EmbeddingType
+from .types import EmbeddingType, EmbedInput, EmbedInputType
 from .v2.client import OMIT, AsyncRawV2Client, AsyncV2Client, RawV2Client, V2Client
 from .v2.types import V2EmbedRequestTruncate
+
+
+def _embed_stream_batches(
+    texts: typing.Optional[typing.Sequence[str]],
+    inputs: typing.Optional[typing.Sequence[EmbedInput]],
+    batch_size: int,
+) -> typing.Iterator[typing.Tuple[int, typing.List[typing.Any], bool]]:
+    has_texts = texts is not OMIT and texts is not None
+    has_inputs = inputs is not OMIT and inputs is not None
+    if has_texts == has_inputs:
+        raise ValueError("embed_stream requires exactly one of texts or inputs")
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1")
+
+    entries = list(typing.cast(typing.Sequence[typing.Any], texts if has_texts else inputs))
+    for start in range(0, len(entries), batch_size):
+        yield start, entries[start : start + batch_size], has_texts
 
 
 class _CombinedRawClient:
@@ -109,18 +126,7 @@ class ClientV2(V2Client, Client):  # type: ignore
             StreamedEmbedding with index, embedding and embedding_type. `text` is set for `texts`
             and None for `inputs`.
         """
-        has_texts = texts is not OMIT and texts is not None
-        has_inputs = inputs is not OMIT and inputs is not None
-        if has_texts == has_inputs:
-            raise ValueError("embed_stream requires exactly one of texts or inputs")
-        if batch_size < 1:
-            raise ValueError("batch_size must be at least 1")
-
-        entries = list(typing.cast(typing.Sequence[typing.Any], texts if has_texts else inputs))
-
-        for batch_start in range(0, len(entries), batch_size):
-            batch = entries[batch_start : batch_start + batch_size]
-
+        for batch_start, batch, has_texts in _embed_stream_batches(texts, inputs, batch_size):
             response = V2Client.embed(
                 self,
                 model=typing.cast(str, model),
@@ -171,3 +177,41 @@ class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
             client_wrapper=self._client_wrapper
         )
         self._raw_client = typing.cast(AsyncRawV2Client, _CombinedRawClient(v1_raw, self._raw_client))
+
+    async def embed_stream(
+        self,
+        *,
+        model: typing.Optional[str] = OMIT,
+        input_type: typing.Optional[EmbedInputType] = OMIT,
+        texts: typing.Optional[typing.Sequence[str]] = OMIT,
+        inputs: typing.Optional[typing.Sequence[EmbedInput]] = OMIT,
+        max_tokens: typing.Optional[int] = OMIT,
+        output_dimension: typing.Optional[int] = OMIT,
+        embedding_types: typing.Optional[typing.Sequence[EmbeddingType]] = OMIT,
+        truncate: typing.Optional[V2EmbedRequestTruncate] = OMIT,
+        priority: typing.Optional[int] = OMIT,
+        batch_size: int = embed_stream_batch_size,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.AsyncGenerator[StreamedEmbedding, None]:
+        """Yield v2 embeddings in batches for consumption with `async for`.
+
+        Pass either `texts` or multimodal `inputs`. Each request contains up
+        to `batch_size` entries and starts only when the iterator needs another
+        batch. Each result includes its index in the original sequence.
+        """
+        for batch_start, batch, has_texts in _embed_stream_batches(texts, inputs, batch_size):
+            response = await AsyncV2Client.embed(
+                self,
+                model=typing.cast(str, model),
+                input_type=typing.cast(EmbedInputType, input_type),
+                texts=batch if has_texts else OMIT,
+                inputs=OMIT if has_texts else batch,
+                max_tokens=max_tokens,
+                output_dimension=output_dimension,
+                embedding_types=embedding_types,
+                truncate=truncate,
+                priority=priority,
+                request_options=request_options,
+            )
+            for embedding in extract_embeddings_from_response(response.dict(), batch if has_texts else [], batch_start):
+                yield embedding
