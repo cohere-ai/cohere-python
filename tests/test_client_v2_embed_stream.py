@@ -11,7 +11,7 @@ import unittest
 import httpx
 
 import cohere
-from cohere import EmbedInput, TextEmbedContent
+from cohere import EmbedImageUrl, EmbedInput, ImageUrlEmbedContent, TextEmbedContent
 
 
 class _RecordingEmbedServer:
@@ -158,6 +158,65 @@ class TestClientV2EmbedStream(unittest.TestCase):
             list(client.embed_stream(model="embed-v4.0", input_type="search_document", texts=["0"], inputs=inputs))
         with self.assertRaises(ValueError):
             list(client.embed_stream(model="embed-v4.0", input_type="search_document", texts=["0"], batch_size=0))
+
+
+class TestAsyncClientV2EmbedStream(unittest.IsolatedAsyncioTestCase):
+    async def test_batches_multimodal_inputs_with_v2_parameters(self) -> None:
+        server = _RecordingEmbedServer()
+        image_url = "https://example.test/image.png"
+        inputs = [EmbedInput(content=[TextEmbedContent(text=text)]) for text in TEXTS[:5]]
+        inputs[0].content.append(ImageUrlEmbedContent(image_url=EmbedImageUrl(url=image_url)))
+        async with httpx.AsyncClient(transport=httpx.MockTransport(server.handle)) as http_client:
+            client = cohere.AsyncClientV2(api_key="test", base_url="https://api.test", httpx_client=http_client)
+            results = [
+                row
+                async for row in client.embed_stream(
+                    model="embed-v4.0",
+                    input_type="search_document",
+                    inputs=inputs,
+                    embedding_types=["float", "int8"],
+                    output_dimension=256,
+                    max_tokens=512,
+                    truncate="END",
+                    priority=1,
+                    batch_size=2,
+                )
+            ]
+
+        self.assertEqual([len(request["inputs"]) for request in server.requests], [2, 2, 1])
+        self.assertEqual(
+            server.requests[0]["inputs"][0]["content"][1],
+            {"type": "image_url", "image_url": {"url": image_url}},
+        )
+        for request in server.requests:
+            self.assertEqual(request["model"], "embed-v4.0")
+            self.assertEqual(request["input_type"], "search_document")
+            self.assertEqual(request["output_dimension"], 256)
+            self.assertEqual(request["max_tokens"], 512)
+            self.assertEqual(request["truncate"], "END")
+            self.assertEqual(request["priority"], 1)
+            self.assertNotIn("texts", request)
+        for embedding_type in ("float", "int8"):
+            typed = [row for row in results if row.embedding_type == embedding_type]
+            self.assertEqual([row.index for row in typed], list(range(5)))
+            self.assertEqual([row.embedding for row in typed], [[i] for i in range(5)])
+            self.assertTrue(all(row.text is None for row in typed))
+
+    async def test_sends_only_requested_batches(self) -> None:
+        server = _RecordingEmbedServer()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(server.handle)) as http_client:
+            client = cohere.AsyncClientV2(api_key="test", base_url="https://api.test", httpx_client=http_client)
+            stream = client.embed_stream(texts=TEXTS)
+            self.assertEqual(server.requests, [])
+            first = await anext(stream)
+            await stream.aclose()
+
+        self.assertEqual(first.index, 0)
+        self.assertEqual(first.text, "0")
+        self.assertEqual(len(server.requests), 1)
+        self.assertEqual(len(server.requests[0]["texts"]), 96)
+        self.assertNotIn("model", server.requests[0])
+        self.assertNotIn("input_type", server.requests[0])
 
 
 if __name__ == "__main__":
