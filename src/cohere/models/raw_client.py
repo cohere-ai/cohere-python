@@ -23,8 +23,14 @@ from ..errors.too_many_requests_error import TooManyRequestsError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..errors.unprocessable_entity_error import UnprocessableEntityError
 from ..types.compatible_endpoint import CompatibleEndpoint
+from ..types.forbidden_error_body import ForbiddenErrorBody
+from ..types.gateway_timeout_error_body import GatewayTimeoutErrorBody
 from ..types.get_model_response import GetModelResponse
+from ..types.internal_server_error_body import InternalServerErrorBody
+from ..types.invalid_token_error_body import InvalidTokenErrorBody
 from ..types.list_models_response import ListModelsResponse
+from ..types.not_implemented_error_body import NotImplementedErrorBody
+from ..types.unprocessable_entity_error_body import UnprocessableEntityErrorBody
 from pydantic import ValidationError
 
 
@@ -113,9 +119,9 @@ class RawModelsClient:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -124,9 +130,9 @@ class RawModelsClient:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -135,9 +141,9 @@ class RawModelsClient:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -146,9 +152,9 @@ class RawModelsClient:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -168,9 +174,9 @@ class RawModelsClient:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -190,9 +196,9 @@ class RawModelsClient:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -310,9 +316,9 @@ class RawModelsClient:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -321,9 +327,9 @@ class RawModelsClient:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -332,9 +338,9 @@ class RawModelsClient:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -343,9 +349,9 @@ class RawModelsClient:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -365,9 +371,9 @@ class RawModelsClient:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -387,9 +393,9 @@ class RawModelsClient:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -489,9 +495,9 @@ class AsyncRawModelsClient:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -500,9 +506,9 @@ class AsyncRawModelsClient:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -511,9 +517,9 @@ class AsyncRawModelsClient:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -522,9 +528,9 @@ class AsyncRawModelsClient:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -544,9 +550,9 @@ class AsyncRawModelsClient:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -566,9 +572,9 @@ class AsyncRawModelsClient:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -686,9 +692,9 @@ class AsyncRawModelsClient:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -697,9 +703,9 @@ class AsyncRawModelsClient:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -708,9 +714,9 @@ class AsyncRawModelsClient:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -719,9 +725,9 @@ class AsyncRawModelsClient:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -741,9 +747,9 @@ class AsyncRawModelsClient:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -763,9 +769,9 @@ class AsyncRawModelsClient:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

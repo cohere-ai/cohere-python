@@ -427,7 +427,7 @@ class BaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -452,7 +452,7 @@ class BaseCohere:
             message="hello!",
         )
         for chunk in response:
-            yield chunk
+            print(chunk)
         """
         with self._raw_client.chat_stream(
             message=message,
@@ -727,7 +727,7 @@ class BaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -817,7 +817,7 @@ class BaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -908,7 +908,7 @@ class BaseCohere:
             prompt="Please explain to me how LLMs work",
         )
         for chunk in response:
-            yield chunk
+            print(chunk)
         """
         with self._raw_client.generate_stream(
             prompt=prompt,
@@ -965,7 +965,7 @@ class BaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -1194,7 +1194,7 @@ class BaseCohere:
             We recommend a maximum of 1,000 documents for optimal endpoint performance.
 
         model : typing.Optional[str]
-            The identifier of the model to use, eg `rerank-v3.5`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         top_n : typing.Optional[int]
             The number of most relevant documents or indices to return, defaults to the length of the documents
@@ -1399,7 +1399,7 @@ class BaseCohere:
             One of `paragraph`, `bullets`, or `auto`, defaults to `auto`. Indicates the style in which the summary will be delivered - in a free form paragraph or in bullet points. If `auto` is selected, the best option will be picked based on the input text.
 
         model : typing.Optional[str]
-            The identifier of the model to generate the summary with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental). Smaller, "light" models are faster, while larger models will perform better.
+            The identifier of the model to generate the summary with. See the available [Cohere models](https://docs.cohere.com/docs/models). Smaller, "light" models are faster, while larger models will perform better.
 
         extractiveness : typing.Optional[SummarizeRequestExtractiveness]
             One of `low`, `medium`, `high`, or `auto`, defaults to `auto`. Controls how close to the original text the summary is. `high` extractiveness summaries will lean towards reusing sentences verbatim, while `low` extractiveness summaries will tend to paraphrase more. If `auto` is selected, the best option will be picked based on the input text.
@@ -1991,7 +1991,7 @@ class AsyncBaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -2021,7 +2021,7 @@ class AsyncBaseCohere:
                 message="hello!",
             )
             async for chunk in response:
-                yield chunk
+                print(chunk)
 
 
         asyncio.run(main())
@@ -2300,7 +2300,7 @@ class AsyncBaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -2398,7 +2398,7 @@ class AsyncBaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -2494,7 +2494,7 @@ class AsyncBaseCohere:
                 prompt="Please explain to me how LLMs work",
             )
             async for chunk in response:
-                yield chunk
+                print(chunk)
 
 
         asyncio.run(main())
@@ -2555,7 +2555,7 @@ class AsyncBaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -2800,7 +2800,7 @@ class AsyncBaseCohere:
             We recommend a maximum of 1,000 documents for optimal endpoint performance.
 
         model : typing.Optional[str]
-            The identifier of the model to use, eg `rerank-v3.5`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         top_n : typing.Optional[int]
             The number of most relevant documents or indices to return, defaults to the length of the documents
@@ -3021,7 +3021,7 @@ class AsyncBaseCohere:
             One of `paragraph`, `bullets`, or `auto`, defaults to `auto`. Indicates the style in which the summary will be delivered - in a free form paragraph or in bullet points. If `auto` is selected, the best option will be picked based on the input text.
 
         model : typing.Optional[str]
-            The identifier of the model to generate the summary with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental). Smaller, "light" models are faster, while larger models will perform better.
+            The identifier of the model to generate the summary with. See the available [Cohere models](https://docs.cohere.com/docs/models). Smaller, "light" models are faster, while larger models will perform better.
 
         extractiveness : typing.Optional[SummarizeRequestExtractiveness]
             One of `low`, `medium`, `high`, or `auto`, defaults to `auto`. Controls how close to the original text the summary is. `high` extractiveness summaries will lean towards reusing sentences verbatim, while `low` extractiveness summaries will tend to paraphrase more. If `auto` is selected, the best option will be picked based on the input text.

@@ -3,8 +3,9 @@
 import typing
 
 from ..core.api_error import ApiError
+from ..types.invalid_token_error_body import InvalidTokenErrorBody
 
 
 class GatewayTimeoutError(ApiError):
-    def __init__(self, body: typing.Any, headers: typing.Optional[typing.Dict[str, str]] = None):
+    def __init__(self, body: InvalidTokenErrorBody, headers: typing.Optional[typing.Dict[str, str]] = None):
         super().__init__(status_code=504, headers=headers, body=body)

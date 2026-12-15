@@ -7,9 +7,21 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from . import transcriptions
-    from .transcriptions import AudioTranscriptionsCreateResponse
+    from .transcriptions import (
+        AudioTranscriptionWord,
+        AudioTranscriptionsCreateJsonResponse,
+        AudioTranscriptionsCreateRequestResponseFormat,
+        AudioTranscriptionsCreateRequestTranscriptMode,
+        AudioTranscriptionsCreateResponse,
+        AudioTranscriptionsCreateVerboseResponse,
+    )
 _dynamic_imports: typing.Dict[str, str] = {
+    "AudioTranscriptionWord": ".transcriptions",
+    "AudioTranscriptionsCreateJsonResponse": ".transcriptions",
+    "AudioTranscriptionsCreateRequestResponseFormat": ".transcriptions",
+    "AudioTranscriptionsCreateRequestTranscriptMode": ".transcriptions",
     "AudioTranscriptionsCreateResponse": ".transcriptions",
+    "AudioTranscriptionsCreateVerboseResponse": ".transcriptions",
     "transcriptions": ".transcriptions",
 }
 
@@ -35,4 +47,12 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["AudioTranscriptionsCreateResponse", "transcriptions"]
+__all__ = [
+    "AudioTranscriptionWord",
+    "AudioTranscriptionsCreateJsonResponse",
+    "AudioTranscriptionsCreateRequestResponseFormat",
+    "AudioTranscriptionsCreateRequestTranscriptMode",
+    "AudioTranscriptionsCreateResponse",
+    "AudioTranscriptionsCreateVerboseResponse",
+    "transcriptions",
+]

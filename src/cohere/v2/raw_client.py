@@ -32,6 +32,11 @@ from ..types.embed_by_type_response import EmbedByTypeResponse
 from ..types.embed_input import EmbedInput
 from ..types.embed_input_type import EmbedInputType
 from ..types.embedding_type import EmbeddingType
+from ..types.forbidden_error_body import ForbiddenErrorBody
+from ..types.gateway_timeout_error_body import GatewayTimeoutErrorBody
+from ..types.internal_server_error_body import InternalServerErrorBody
+from ..types.invalid_token_error_body import InvalidTokenErrorBody
+from ..types.not_implemented_error_body import NotImplementedErrorBody
 from ..types.parse_document import ParseDocument
 from ..types.parse_output_format import ParseOutputFormat
 from ..types.parse_response import ParseResponse
@@ -39,6 +44,7 @@ from ..types.rerank_relevant_spans import RerankRelevantSpans
 from ..types.response_format_v2 import ResponseFormatV2
 from ..types.thinking import Thinking
 from ..types.tool_v2 import ToolV2
+from ..types.unprocessable_entity_error_body import UnprocessableEntityErrorBody
 from .types.v2chat_request_documents_item import V2ChatRequestDocumentsItem
 from .types.v2chat_request_safety_mode import V2ChatRequestSafetyMode
 from .types.v2chat_request_tool_choice import V2ChatRequestToolChoice
@@ -122,7 +128,7 @@ class RawV2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -312,9 +318,9 @@ class RawV2Client:
                         raise UnprocessableEntityError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                UnprocessableEntityErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=UnprocessableEntityErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -323,9 +329,9 @@ class RawV2Client:
                         raise TooManyRequestsError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                GatewayTimeoutErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=GatewayTimeoutErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -334,9 +340,9 @@ class RawV2Client:
                         raise InvalidTokenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                ForbiddenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=ForbiddenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -345,9 +351,9 @@ class RawV2Client:
                         raise ClientClosedRequestError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InternalServerErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InternalServerErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -367,9 +373,9 @@ class RawV2Client:
                         raise NotImplementedError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                NotImplementedErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=NotImplementedErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -389,9 +395,9 @@ class RawV2Client:
                         raise GatewayTimeoutError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InvalidTokenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InvalidTokenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -474,7 +480,7 @@ class RawV2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -640,9 +646,9 @@ class RawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -651,9 +657,9 @@ class RawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -662,9 +668,9 @@ class RawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -673,9 +679,9 @@ class RawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -695,9 +701,9 @@ class RawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -717,9 +723,9 @@ class RawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -754,7 +760,7 @@ class RawV2Client:
         Parameters
         ----------
         model : str
-            The name of a compatible Cohere parse model.
+            The name of a compatible [Cohere Parse model](https://docs.cohere.com/docs/parse).
 
         document : ParseDocument
 
@@ -842,9 +848,9 @@ class RawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -853,9 +859,9 @@ class RawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -864,9 +870,9 @@ class RawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -875,9 +881,9 @@ class RawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -897,9 +903,9 @@ class RawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -919,9 +925,9 @@ class RawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -985,7 +991,7 @@ class RawV2Client:
             The maximum number of tokens to embed per input. If the input text is longer than this, it will be truncated according to the `truncate` parameter.
 
         output_dimension : typing.Optional[int]
-            The number of dimensions of the output embedding. This is only available for `embed-v4` and newer models.
+            The number of dimensions of the output embedding. This is only available for [`embed-v4`](https://docs.cohere.com/docs/cohere-embed) and newer models.
             For supported dimensions, please refer to the [Embed models](https://docs.cohere.com/docs/cohere-embed) page.
 
         embedding_types : typing.Optional[typing.Sequence[EmbeddingType]]
@@ -1097,9 +1103,9 @@ class RawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1108,9 +1114,9 @@ class RawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1119,9 +1125,9 @@ class RawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1130,9 +1136,9 @@ class RawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1152,9 +1158,9 @@ class RawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1174,9 +1180,9 @@ class RawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1208,7 +1214,7 @@ class RawV2Client:
         Parameters
         ----------
         model : str
-            The identifier of the model to use, eg `rerank-v5.0-pro`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         query : str
             The search query
@@ -1318,9 +1324,9 @@ class RawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1329,9 +1335,9 @@ class RawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1340,9 +1346,9 @@ class RawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1351,9 +1357,9 @@ class RawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1373,9 +1379,9 @@ class RawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1395,9 +1401,9 @@ class RawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1479,7 +1485,7 @@ class AsyncRawV2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -1669,9 +1675,9 @@ class AsyncRawV2Client:
                         raise UnprocessableEntityError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                UnprocessableEntityErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=UnprocessableEntityErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1680,9 +1686,9 @@ class AsyncRawV2Client:
                         raise TooManyRequestsError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                GatewayTimeoutErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=GatewayTimeoutErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1691,9 +1697,9 @@ class AsyncRawV2Client:
                         raise InvalidTokenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                ForbiddenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=ForbiddenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1702,9 +1708,9 @@ class AsyncRawV2Client:
                         raise ClientClosedRequestError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InternalServerErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InternalServerErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1724,9 +1730,9 @@ class AsyncRawV2Client:
                         raise NotImplementedError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                NotImplementedErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=NotImplementedErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1746,9 +1752,9 @@ class AsyncRawV2Client:
                         raise GatewayTimeoutError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InvalidTokenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InvalidTokenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1831,7 +1837,7 @@ class AsyncRawV2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -1997,9 +2003,9 @@ class AsyncRawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2008,9 +2014,9 @@ class AsyncRawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2019,9 +2025,9 @@ class AsyncRawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2030,9 +2036,9 @@ class AsyncRawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2052,9 +2058,9 @@ class AsyncRawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2074,9 +2080,9 @@ class AsyncRawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2111,7 +2117,7 @@ class AsyncRawV2Client:
         Parameters
         ----------
         model : str
-            The name of a compatible Cohere parse model.
+            The name of a compatible [Cohere Parse model](https://docs.cohere.com/docs/parse).
 
         document : ParseDocument
 
@@ -2199,9 +2205,9 @@ class AsyncRawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2210,9 +2216,9 @@ class AsyncRawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2221,9 +2227,9 @@ class AsyncRawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2232,9 +2238,9 @@ class AsyncRawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2254,9 +2260,9 @@ class AsyncRawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2276,9 +2282,9 @@ class AsyncRawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2342,7 +2348,7 @@ class AsyncRawV2Client:
             The maximum number of tokens to embed per input. If the input text is longer than this, it will be truncated according to the `truncate` parameter.
 
         output_dimension : typing.Optional[int]
-            The number of dimensions of the output embedding. This is only available for `embed-v4` and newer models.
+            The number of dimensions of the output embedding. This is only available for [`embed-v4`](https://docs.cohere.com/docs/cohere-embed) and newer models.
             For supported dimensions, please refer to the [Embed models](https://docs.cohere.com/docs/cohere-embed) page.
 
         embedding_types : typing.Optional[typing.Sequence[EmbeddingType]]
@@ -2454,9 +2460,9 @@ class AsyncRawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2465,9 +2471,9 @@ class AsyncRawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2476,9 +2482,9 @@ class AsyncRawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2487,9 +2493,9 @@ class AsyncRawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2509,9 +2515,9 @@ class AsyncRawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2531,9 +2537,9 @@ class AsyncRawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2565,7 +2571,7 @@ class AsyncRawV2Client:
         Parameters
         ----------
         model : str
-            The identifier of the model to use, eg `rerank-v5.0-pro`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         query : str
             The search query
@@ -2675,9 +2681,9 @@ class AsyncRawV2Client:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2686,9 +2692,9 @@ class AsyncRawV2Client:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2697,9 +2703,9 @@ class AsyncRawV2Client:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2708,9 +2714,9 @@ class AsyncRawV2Client:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2730,9 +2736,9 @@ class AsyncRawV2Client:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2752,9 +2758,9 @@ class AsyncRawV2Client:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

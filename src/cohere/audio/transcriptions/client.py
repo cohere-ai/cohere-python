@@ -6,6 +6,8 @@ from ... import core
 from ...core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ...core.request_options import RequestOptions
 from .raw_client import AsyncRawTranscriptionsClient, RawTranscriptionsClient
+from .types.audio_transcriptions_create_request_response_format import AudioTranscriptionsCreateRequestResponseFormat
+from .types.audio_transcriptions_create_request_transcript_mode import AudioTranscriptionsCreateRequestTranscriptMode
 from .types.audio_transcriptions_create_response import AudioTranscriptionsCreateResponse
 
 # this is used as the default value for optional parameters
@@ -34,6 +36,9 @@ class TranscriptionsClient:
         language: str,
         file: core.File,
         temperature: typing.Optional[float] = OMIT,
+        response_format: typing.Optional[AudioTranscriptionsCreateRequestResponseFormat] = OMIT,
+        timestamp_granularities: typing.Optional[typing.List[typing.Literal["word"]]] = OMIT,
+        transcript_mode: typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AudioTranscriptionsCreateResponse:
         """
@@ -42,16 +47,25 @@ class TranscriptionsClient:
         Parameters
         ----------
         model : str
-            ID of the model to use.
+            ID of one of the available [Cohere Transcribe models](https://docs.cohere.com/docs/transcribe).
 
         language : str
-            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format.
+            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format. Set to `auto` to let the model detect the language. `auto` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
 
         file : core.File
             See core.File for more documentation
 
         temperature : typing.Optional[float]
             The sampling temperature, between 0 and 1. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic.
+
+        response_format : typing.Optional[AudioTranscriptionsCreateRequestResponseFormat]
+            The format of the response. `json` returns only the transcribed text. `verbose_json` also returns the audio duration, the language, and, when requested with `timestamp_granularities`, word-level timestamps. `verbose_json` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        timestamp_granularities : typing.Optional[typing.List[typing.Literal["word"]]]
+            The timestamp granularities to populate for this transcription. `response_format` must be set to `verbose_json` to use timestamp granularities. Only `word` is supported. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        transcript_mode : typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode]
+            Controls whether disfluencies such as filler words and repetitions are kept. `verbatim` keeps them, `clean` removes them. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models. Earlier models such as `cohere-transcribe-03-2026` return an error when `clean` is set.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -75,7 +89,14 @@ class TranscriptionsClient:
         )
         """
         _response = self._raw_client.create(
-            model=model, language=language, file=file, temperature=temperature, request_options=request_options
+            model=model,
+            language=language,
+            file=file,
+            temperature=temperature,
+            response_format=response_format,
+            timestamp_granularities=timestamp_granularities,
+            transcript_mode=transcript_mode,
+            request_options=request_options,
         )
         return _response.data
 
@@ -102,6 +123,9 @@ class AsyncTranscriptionsClient:
         language: str,
         file: core.File,
         temperature: typing.Optional[float] = OMIT,
+        response_format: typing.Optional[AudioTranscriptionsCreateRequestResponseFormat] = OMIT,
+        timestamp_granularities: typing.Optional[typing.List[typing.Literal["word"]]] = OMIT,
+        transcript_mode: typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AudioTranscriptionsCreateResponse:
         """
@@ -110,16 +134,25 @@ class AsyncTranscriptionsClient:
         Parameters
         ----------
         model : str
-            ID of the model to use.
+            ID of one of the available [Cohere Transcribe models](https://docs.cohere.com/docs/transcribe).
 
         language : str
-            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format.
+            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format. Set to `auto` to let the model detect the language. `auto` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
 
         file : core.File
             See core.File for more documentation
 
         temperature : typing.Optional[float]
             The sampling temperature, between 0 and 1. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic.
+
+        response_format : typing.Optional[AudioTranscriptionsCreateRequestResponseFormat]
+            The format of the response. `json` returns only the transcribed text. `verbose_json` also returns the audio duration, the language, and, when requested with `timestamp_granularities`, word-level timestamps. `verbose_json` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        timestamp_granularities : typing.Optional[typing.List[typing.Literal["word"]]]
+            The timestamp granularities to populate for this transcription. `response_format` must be set to `verbose_json` to use timestamp granularities. Only `word` is supported. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        transcript_mode : typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode]
+            Controls whether disfluencies such as filler words and repetitions are kept. `verbatim` keeps them, `clean` removes them. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models. Earlier models such as `cohere-transcribe-03-2026` return an error when `clean` is set.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -151,6 +184,13 @@ class AsyncTranscriptionsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create(
-            model=model, language=language, file=file, temperature=temperature, request_options=request_options
+            model=model,
+            language=language,
+            file=file,
+            temperature=temperature,
+            response_format=response_format,
+            timestamp_granularities=timestamp_granularities,
+            transcript_mode=transcript_mode,
+            request_options=request_options,
         )
         return _response.data

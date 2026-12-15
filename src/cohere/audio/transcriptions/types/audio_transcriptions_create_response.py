@@ -2,21 +2,9 @@
 
 import typing
 
-import pydantic
-from ....core.pydantic_utilities import IS_PYDANTIC_V2
-from ....core.unchecked_base_model import UncheckedBaseModel
+from .audio_transcriptions_create_json_response import AudioTranscriptionsCreateJsonResponse
+from .audio_transcriptions_create_verbose_response import AudioTranscriptionsCreateVerboseResponse
 
-
-class AudioTranscriptionsCreateResponse(UncheckedBaseModel):
-    text: str = pydantic.Field()
-    """
-    The transcribed text.
-    """
-
-    if IS_PYDANTIC_V2:
-        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow")  # type: ignore # Pydantic v2
-    else:
-
-        class Config:
-            smart_union = True
-            extra = pydantic.Extra.allow
+AudioTranscriptionsCreateResponse = typing.Union[
+    AudioTranscriptionsCreateVerboseResponse, AudioTranscriptionsCreateJsonResponse
+]
