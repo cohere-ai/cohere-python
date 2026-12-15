@@ -41,14 +41,19 @@ from .types.embed_input_type import EmbedInputType
 from .types.embed_request_truncate import EmbedRequestTruncate
 from .types.embed_response import EmbedResponse
 from .types.embedding_type import EmbeddingType
+from .types.forbidden_error_body import ForbiddenErrorBody
+from .types.gateway_timeout_error_body import GatewayTimeoutErrorBody
 from .types.generate_request_return_likelihoods import GenerateRequestReturnLikelihoods
 from .types.generate_request_truncate import GenerateRequestTruncate
 from .types.generate_stream_request_return_likelihoods import GenerateStreamRequestReturnLikelihoods
 from .types.generate_stream_request_truncate import GenerateStreamRequestTruncate
 from .types.generate_streamed_response import GenerateStreamedResponse
 from .types.generation import Generation
+from .types.internal_server_error_body import InternalServerErrorBody
+from .types.invalid_token_error_body import InvalidTokenErrorBody
 from .types.message import Message
 from .types.non_streamed_chat_response import NonStreamedChatResponse
+from .types.not_implemented_error_body import NotImplementedErrorBody
 from .types.rerank_request_documents_item import RerankRequestDocumentsItem
 from .types.rerank_response import RerankResponse
 from .types.response_format import ResponseFormat
@@ -60,6 +65,7 @@ from .types.summarize_response import SummarizeResponse
 from .types.tokenize_response import TokenizeResponse
 from .types.tool import Tool
 from .types.tool_result import ToolResult
+from .types.unprocessable_entity_error_body import UnprocessableEntityErrorBody
 from pydantic import ValidationError
 
 # this is used as the default value for optional parameters
@@ -314,7 +320,7 @@ class RawBaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -445,9 +451,9 @@ class RawBaseCohere:
                         raise UnprocessableEntityError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                UnprocessableEntityErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=UnprocessableEntityErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -456,9 +462,9 @@ class RawBaseCohere:
                         raise TooManyRequestsError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                GatewayTimeoutErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=GatewayTimeoutErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -467,9 +473,9 @@ class RawBaseCohere:
                         raise InvalidTokenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                ForbiddenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=ForbiddenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -478,9 +484,9 @@ class RawBaseCohere:
                         raise ClientClosedRequestError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InternalServerErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InternalServerErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -500,9 +506,9 @@ class RawBaseCohere:
                         raise NotImplementedError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                NotImplementedErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=NotImplementedErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -522,9 +528,9 @@ class RawBaseCohere:
                         raise GatewayTimeoutError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InvalidTokenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InvalidTokenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -787,7 +793,7 @@ class RawBaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -905,9 +911,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -916,9 +922,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -927,9 +933,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -938,9 +944,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -960,9 +966,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -982,9 +988,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1033,7 +1039,7 @@ class RawBaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -1211,9 +1217,9 @@ class RawBaseCohere:
                         raise UnprocessableEntityError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                UnprocessableEntityErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=UnprocessableEntityErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1222,9 +1228,9 @@ class RawBaseCohere:
                         raise TooManyRequestsError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                GatewayTimeoutErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=GatewayTimeoutErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1233,9 +1239,9 @@ class RawBaseCohere:
                         raise InvalidTokenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                ForbiddenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=ForbiddenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1244,9 +1250,9 @@ class RawBaseCohere:
                         raise ClientClosedRequestError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InternalServerErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InternalServerErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1266,9 +1272,9 @@ class RawBaseCohere:
                         raise NotImplementedError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                NotImplementedErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=NotImplementedErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1288,9 +1294,9 @@ class RawBaseCohere:
                         raise GatewayTimeoutError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InvalidTokenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InvalidTokenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -1345,7 +1351,7 @@ class RawBaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -1510,9 +1516,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1521,9 +1527,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1532,9 +1538,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1543,9 +1549,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1565,9 +1571,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1587,9 +1593,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1741,9 +1747,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1752,9 +1758,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1763,9 +1769,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1774,9 +1780,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1796,9 +1802,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1818,9 +1824,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1863,7 +1869,7 @@ class RawBaseCohere:
             We recommend a maximum of 1,000 documents for optimal endpoint performance.
 
         model : typing.Optional[str]
-            The identifier of the model to use, eg `rerank-v3.5`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         top_n : typing.Optional[int]
             The number of most relevant documents or indices to return, defaults to the length of the documents
@@ -1964,9 +1970,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1975,9 +1981,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1986,9 +1992,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1997,9 +2003,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2019,9 +2025,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2041,9 +2047,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2177,9 +2183,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2188,9 +2194,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2199,9 +2205,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2210,9 +2216,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2232,9 +2238,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2254,9 +2260,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2300,7 +2306,7 @@ class RawBaseCohere:
             One of `paragraph`, `bullets`, or `auto`, defaults to `auto`. Indicates the style in which the summary will be delivered - in a free form paragraph or in bullet points. If `auto` is selected, the best option will be picked based on the input text.
 
         model : typing.Optional[str]
-            The identifier of the model to generate the summary with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental). Smaller, "light" models are faster, while larger models will perform better.
+            The identifier of the model to generate the summary with. See the available [Cohere models](https://docs.cohere.com/docs/models). Smaller, "light" models are faster, while larger models will perform better.
 
         extractiveness : typing.Optional[SummarizeRequestExtractiveness]
             One of `low`, `medium`, `high`, or `auto`, defaults to `auto`. Controls how close to the original text the summary is. `high` extractiveness summaries will lean towards reusing sentences verbatim, while `low` extractiveness summaries will tend to paraphrase more. If `auto` is selected, the best option will be picked based on the input text.
@@ -2395,9 +2401,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2406,9 +2412,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2417,9 +2423,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2428,9 +2434,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2450,9 +2456,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2472,9 +2478,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2581,9 +2587,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2592,9 +2598,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2603,9 +2609,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2614,9 +2620,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2636,9 +2642,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2658,9 +2664,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2767,9 +2773,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2778,9 +2784,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2789,9 +2795,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2800,9 +2806,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2822,9 +2828,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2844,9 +2850,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2939,9 +2945,9 @@ class RawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2950,9 +2956,9 @@ class RawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2961,9 +2967,9 @@ class RawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2972,9 +2978,9 @@ class RawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -2994,9 +3000,9 @@ class RawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3016,9 +3022,9 @@ class RawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3281,7 +3287,7 @@ class AsyncRawBaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -3412,9 +3418,9 @@ class AsyncRawBaseCohere:
                         raise UnprocessableEntityError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                UnprocessableEntityErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=UnprocessableEntityErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -3423,9 +3429,9 @@ class AsyncRawBaseCohere:
                         raise TooManyRequestsError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                GatewayTimeoutErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=GatewayTimeoutErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -3434,9 +3440,9 @@ class AsyncRawBaseCohere:
                         raise InvalidTokenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                ForbiddenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=ForbiddenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -3445,9 +3451,9 @@ class AsyncRawBaseCohere:
                         raise ClientClosedRequestError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InternalServerErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InternalServerErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -3467,9 +3473,9 @@ class AsyncRawBaseCohere:
                         raise NotImplementedError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                NotImplementedErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=NotImplementedErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -3489,9 +3495,9 @@ class AsyncRawBaseCohere:
                         raise GatewayTimeoutError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InvalidTokenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InvalidTokenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -3754,7 +3760,7 @@ class AsyncRawBaseCohere:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
             Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
 
@@ -3872,9 +3878,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3883,9 +3889,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3894,9 +3900,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3905,9 +3911,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3927,9 +3933,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -3949,9 +3955,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4000,7 +4006,7 @@ class AsyncRawBaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -4178,9 +4184,9 @@ class AsyncRawBaseCohere:
                         raise UnprocessableEntityError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                UnprocessableEntityErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=UnprocessableEntityErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -4189,9 +4195,9 @@ class AsyncRawBaseCohere:
                         raise TooManyRequestsError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                GatewayTimeoutErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=GatewayTimeoutErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -4200,9 +4206,9 @@ class AsyncRawBaseCohere:
                         raise InvalidTokenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                ForbiddenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=ForbiddenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -4211,9 +4217,9 @@ class AsyncRawBaseCohere:
                         raise ClientClosedRequestError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InternalServerErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InternalServerErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -4233,9 +4239,9 @@ class AsyncRawBaseCohere:
                         raise NotImplementedError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                NotImplementedErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=NotImplementedErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -4255,9 +4261,9 @@ class AsyncRawBaseCohere:
                         raise GatewayTimeoutError(
                             headers=dict(_response.headers),
                             body=typing.cast(
-                                typing.Any,
+                                InvalidTokenErrorBody,
                                 construct_type(
-                                    type_=typing.Any,  # type: ignore
+                                    type_=InvalidTokenErrorBody,  # type: ignore
                                     object_=_response.json(),
                                 ),
                             ),
@@ -4312,7 +4318,7 @@ class AsyncRawBaseCohere:
             Note: The prompt will be pre-processed and modified before reaching the model.
 
         model : typing.Optional[str]
-            The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+            The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
             Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
 
         num_generations : typing.Optional[int]
@@ -4477,9 +4483,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4488,9 +4494,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4499,9 +4505,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4510,9 +4516,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4532,9 +4538,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4554,9 +4560,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4708,9 +4714,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4719,9 +4725,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4730,9 +4736,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4741,9 +4747,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4763,9 +4769,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4785,9 +4791,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4830,7 +4836,7 @@ class AsyncRawBaseCohere:
             We recommend a maximum of 1,000 documents for optimal endpoint performance.
 
         model : typing.Optional[str]
-            The identifier of the model to use, eg `rerank-v3.5`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         top_n : typing.Optional[int]
             The number of most relevant documents or indices to return, defaults to the length of the documents
@@ -4931,9 +4937,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4942,9 +4948,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4953,9 +4959,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4964,9 +4970,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -4986,9 +4992,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5008,9 +5014,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5144,9 +5150,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5155,9 +5161,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5166,9 +5172,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5177,9 +5183,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5199,9 +5205,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5221,9 +5227,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5267,7 +5273,7 @@ class AsyncRawBaseCohere:
             One of `paragraph`, `bullets`, or `auto`, defaults to `auto`. Indicates the style in which the summary will be delivered - in a free form paragraph or in bullet points. If `auto` is selected, the best option will be picked based on the input text.
 
         model : typing.Optional[str]
-            The identifier of the model to generate the summary with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental). Smaller, "light" models are faster, while larger models will perform better.
+            The identifier of the model to generate the summary with. See the available [Cohere models](https://docs.cohere.com/docs/models). Smaller, "light" models are faster, while larger models will perform better.
 
         extractiveness : typing.Optional[SummarizeRequestExtractiveness]
             One of `low`, `medium`, `high`, or `auto`, defaults to `auto`. Controls how close to the original text the summary is. `high` extractiveness summaries will lean towards reusing sentences verbatim, while `low` extractiveness summaries will tend to paraphrase more. If `auto` is selected, the best option will be picked based on the input text.
@@ -5362,9 +5368,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5373,9 +5379,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5384,9 +5390,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5395,9 +5401,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5417,9 +5423,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5439,9 +5445,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5548,9 +5554,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5559,9 +5565,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5570,9 +5576,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5581,9 +5587,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5603,9 +5609,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5625,9 +5631,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5734,9 +5740,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5745,9 +5751,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5756,9 +5762,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5767,9 +5773,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5789,9 +5795,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5811,9 +5817,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5906,9 +5912,9 @@ class AsyncRawBaseCohere:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5917,9 +5923,9 @@ class AsyncRawBaseCohere:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5928,9 +5934,9 @@ class AsyncRawBaseCohere:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5939,9 +5945,9 @@ class AsyncRawBaseCohere:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5961,9 +5967,9 @@ class AsyncRawBaseCohere:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -5983,9 +5989,9 @@ class AsyncRawBaseCohere:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

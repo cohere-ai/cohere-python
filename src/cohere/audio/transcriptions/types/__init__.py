@@ -6,8 +6,20 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .audio_transcription_word import AudioTranscriptionWord
+    from .audio_transcriptions_create_json_response import AudioTranscriptionsCreateJsonResponse
+    from .audio_transcriptions_create_request_response_format import AudioTranscriptionsCreateRequestResponseFormat
+    from .audio_transcriptions_create_request_transcript_mode import AudioTranscriptionsCreateRequestTranscriptMode
     from .audio_transcriptions_create_response import AudioTranscriptionsCreateResponse
-_dynamic_imports: typing.Dict[str, str] = {"AudioTranscriptionsCreateResponse": ".audio_transcriptions_create_response"}
+    from .audio_transcriptions_create_verbose_response import AudioTranscriptionsCreateVerboseResponse
+_dynamic_imports: typing.Dict[str, str] = {
+    "AudioTranscriptionWord": ".audio_transcription_word",
+    "AudioTranscriptionsCreateJsonResponse": ".audio_transcriptions_create_json_response",
+    "AudioTranscriptionsCreateRequestResponseFormat": ".audio_transcriptions_create_request_response_format",
+    "AudioTranscriptionsCreateRequestTranscriptMode": ".audio_transcriptions_create_request_transcript_mode",
+    "AudioTranscriptionsCreateResponse": ".audio_transcriptions_create_response",
+    "AudioTranscriptionsCreateVerboseResponse": ".audio_transcriptions_create_verbose_response",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +43,11 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["AudioTranscriptionsCreateResponse"]
+__all__ = [
+    "AudioTranscriptionWord",
+    "AudioTranscriptionsCreateJsonResponse",
+    "AudioTranscriptionsCreateRequestResponseFormat",
+    "AudioTranscriptionsCreateRequestTranscriptMode",
+    "AudioTranscriptionsCreateResponse",
+    "AudioTranscriptionsCreateVerboseResponse",
+]

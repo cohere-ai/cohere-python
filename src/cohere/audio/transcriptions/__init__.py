@@ -6,8 +6,22 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import AudioTranscriptionsCreateResponse
-_dynamic_imports: typing.Dict[str, str] = {"AudioTranscriptionsCreateResponse": ".types"}
+    from .types import (
+        AudioTranscriptionWord,
+        AudioTranscriptionsCreateJsonResponse,
+        AudioTranscriptionsCreateRequestResponseFormat,
+        AudioTranscriptionsCreateRequestTranscriptMode,
+        AudioTranscriptionsCreateResponse,
+        AudioTranscriptionsCreateVerboseResponse,
+    )
+_dynamic_imports: typing.Dict[str, str] = {
+    "AudioTranscriptionWord": ".types",
+    "AudioTranscriptionsCreateJsonResponse": ".types",
+    "AudioTranscriptionsCreateRequestResponseFormat": ".types",
+    "AudioTranscriptionsCreateRequestTranscriptMode": ".types",
+    "AudioTranscriptionsCreateResponse": ".types",
+    "AudioTranscriptionsCreateVerboseResponse": ".types",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +45,11 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["AudioTranscriptionsCreateResponse"]
+__all__ = [
+    "AudioTranscriptionWord",
+    "AudioTranscriptionsCreateJsonResponse",
+    "AudioTranscriptionsCreateRequestResponseFormat",
+    "AudioTranscriptionsCreateRequestTranscriptMode",
+    "AudioTranscriptionsCreateResponse",
+    "AudioTranscriptionsCreateVerboseResponse",
+]

@@ -110,7 +110,7 @@ class V2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -191,7 +191,7 @@ class V2Client:
             ],
         )
         for chunk in response:
-            yield chunk
+            print(chunk)
         """
         with self._raw_client.chat_stream(
             model=model,
@@ -280,7 +280,7 @@ class V2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -407,7 +407,7 @@ class V2Client:
         Parameters
         ----------
         model : str
-            The name of a compatible Cohere parse model.
+            The name of a compatible [Cohere Parse model](https://docs.cohere.com/docs/parse).
 
         document : ParseDocument
 
@@ -492,7 +492,7 @@ class V2Client:
             The maximum number of tokens to embed per input. If the input text is longer than this, it will be truncated according to the `truncate` parameter.
 
         output_dimension : typing.Optional[int]
-            The number of dimensions of the output embedding. This is only available for `embed-v4` and newer models.
+            The number of dimensions of the output embedding. This is only available for [`embed-v4`](https://docs.cohere.com/docs/cohere-embed) and newer models.
             For supported dimensions, please refer to the [Embed models](https://docs.cohere.com/docs/cohere-embed) page.
 
         embedding_types : typing.Optional[typing.Sequence[EmbeddingType]]
@@ -571,7 +571,7 @@ class V2Client:
         Parameters
         ----------
         model : str
-            The identifier of the model to use, eg `rerank-v5.0-pro`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         query : str
             The search query
@@ -719,7 +719,7 @@ class AsyncV2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -805,7 +805,7 @@ class AsyncV2Client:
                 ],
             )
             async for chunk in response:
-                yield chunk
+                print(chunk)
 
 
         asyncio.run(main())
@@ -898,7 +898,7 @@ class AsyncV2Client:
 
             **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-            **Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+            **Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
         max_tokens : typing.Optional[int]
             The maximum number of output tokens the model will generate in the response. If not set, `max_tokens` defaults to the model's maximum output token limit. You can find the maximum output token limits for each model in the [model documentation](https://docs.cohere.com/docs/models).
@@ -1033,7 +1033,7 @@ class AsyncV2Client:
         Parameters
         ----------
         model : str
-            The name of a compatible Cohere parse model.
+            The name of a compatible [Cohere Parse model](https://docs.cohere.com/docs/parse).
 
         document : ParseDocument
 
@@ -1126,7 +1126,7 @@ class AsyncV2Client:
             The maximum number of tokens to embed per input. If the input text is longer than this, it will be truncated according to the `truncate` parameter.
 
         output_dimension : typing.Optional[int]
-            The number of dimensions of the output embedding. This is only available for `embed-v4` and newer models.
+            The number of dimensions of the output embedding. This is only available for [`embed-v4`](https://docs.cohere.com/docs/cohere-embed) and newer models.
             For supported dimensions, please refer to the [Embed models](https://docs.cohere.com/docs/cohere-embed) page.
 
         embedding_types : typing.Optional[typing.Sequence[EmbeddingType]]
@@ -1213,7 +1213,7 @@ class AsyncV2Client:
         Parameters
         ----------
         model : str
-            The identifier of the model to use, eg `rerank-v5.0-pro`.
+            The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
 
         query : str
             The search query

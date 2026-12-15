@@ -7,6 +7,7 @@ from ... import core
 from ...core.api_error import ApiError
 from ...core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ...core.http_response import AsyncHttpResponse, HttpResponse
+from ...core.jsonable_encoder import jsonable_encoder
 from ...core.parse_error import ParsingError
 from ...core.request_options import RequestOptions
 from ...core.unchecked_base_model import construct_type
@@ -22,6 +23,14 @@ from ...errors.service_unavailable_error import ServiceUnavailableError
 from ...errors.too_many_requests_error import TooManyRequestsError
 from ...errors.unauthorized_error import UnauthorizedError
 from ...errors.unprocessable_entity_error import UnprocessableEntityError
+from ...types.forbidden_error_body import ForbiddenErrorBody
+from ...types.gateway_timeout_error_body import GatewayTimeoutErrorBody
+from ...types.internal_server_error_body import InternalServerErrorBody
+from ...types.invalid_token_error_body import InvalidTokenErrorBody
+from ...types.not_implemented_error_body import NotImplementedErrorBody
+from ...types.unprocessable_entity_error_body import UnprocessableEntityErrorBody
+from .types.audio_transcriptions_create_request_response_format import AudioTranscriptionsCreateRequestResponseFormat
+from .types.audio_transcriptions_create_request_transcript_mode import AudioTranscriptionsCreateRequestTranscriptMode
 from .types.audio_transcriptions_create_response import AudioTranscriptionsCreateResponse
 from pydantic import ValidationError
 
@@ -40,6 +49,9 @@ class RawTranscriptionsClient:
         language: str,
         file: core.File,
         temperature: typing.Optional[float] = OMIT,
+        response_format: typing.Optional[AudioTranscriptionsCreateRequestResponseFormat] = OMIT,
+        timestamp_granularities: typing.Optional[typing.List[typing.Literal["word"]]] = OMIT,
+        transcript_mode: typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[AudioTranscriptionsCreateResponse]:
         """
@@ -48,16 +60,25 @@ class RawTranscriptionsClient:
         Parameters
         ----------
         model : str
-            ID of the model to use.
+            ID of one of the available [Cohere Transcribe models](https://docs.cohere.com/docs/transcribe).
 
         language : str
-            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format.
+            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format. Set to `auto` to let the model detect the language. `auto` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
 
         file : core.File
             See core.File for more documentation
 
         temperature : typing.Optional[float]
             The sampling temperature, between 0 and 1. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic.
+
+        response_format : typing.Optional[AudioTranscriptionsCreateRequestResponseFormat]
+            The format of the response. `json` returns only the transcribed text. `verbose_json` also returns the audio duration, the language, and, when requested with `timestamp_granularities`, word-level timestamps. `verbose_json` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        timestamp_granularities : typing.Optional[typing.List[typing.Literal["word"]]]
+            The timestamp granularities to populate for this transcription. `response_format` must be set to `verbose_json` to use timestamp granularities. Only `word` is supported. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        transcript_mode : typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode]
+            Controls whether disfluencies such as filler words and repetitions are kept. `verbatim` keeps them, `clean` removes them. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models. Earlier models such as `cohere-transcribe-03-2026` return an error when `clean` is set.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -74,6 +95,11 @@ class RawTranscriptionsClient:
                 "model": model,
                 "language": language,
                 "temperature": temperature,
+                "response_format": response_format,
+                "timestamp_granularities[]": jsonable_encoder(timestamp_granularities)
+                if timestamp_granularities is not OMIT
+                else OMIT,
+                "transcript_mode": transcript_mode,
             },
             files={
                 "file": file,
@@ -140,9 +166,9 @@ class RawTranscriptionsClient:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -151,9 +177,9 @@ class RawTranscriptionsClient:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -162,9 +188,9 @@ class RawTranscriptionsClient:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -173,9 +199,9 @@ class RawTranscriptionsClient:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -195,9 +221,9 @@ class RawTranscriptionsClient:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -217,9 +243,9 @@ class RawTranscriptionsClient:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -245,6 +271,9 @@ class AsyncRawTranscriptionsClient:
         language: str,
         file: core.File,
         temperature: typing.Optional[float] = OMIT,
+        response_format: typing.Optional[AudioTranscriptionsCreateRequestResponseFormat] = OMIT,
+        timestamp_granularities: typing.Optional[typing.List[typing.Literal["word"]]] = OMIT,
+        transcript_mode: typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[AudioTranscriptionsCreateResponse]:
         """
@@ -253,16 +282,25 @@ class AsyncRawTranscriptionsClient:
         Parameters
         ----------
         model : str
-            ID of the model to use.
+            ID of one of the available [Cohere Transcribe models](https://docs.cohere.com/docs/transcribe).
 
         language : str
-            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format.
+            The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format. Set to `auto` to let the model detect the language. `auto` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
 
         file : core.File
             See core.File for more documentation
 
         temperature : typing.Optional[float]
             The sampling temperature, between 0 and 1. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic.
+
+        response_format : typing.Optional[AudioTranscriptionsCreateRequestResponseFormat]
+            The format of the response. `json` returns only the transcribed text. `verbose_json` also returns the audio duration, the language, and, when requested with `timestamp_granularities`, word-level timestamps. `verbose_json` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        timestamp_granularities : typing.Optional[typing.List[typing.Literal["word"]]]
+            The timestamp granularities to populate for this transcription. `response_format` must be set to `verbose_json` to use timestamp granularities. Only `word` is supported. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+
+        transcript_mode : typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode]
+            Controls whether disfluencies such as filler words and repetitions are kept. `verbatim` keeps them, `clean` removes them. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models. Earlier models such as `cohere-transcribe-03-2026` return an error when `clean` is set.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -279,6 +317,11 @@ class AsyncRawTranscriptionsClient:
                 "model": model,
                 "language": language,
                 "temperature": temperature,
+                "response_format": response_format,
+                "timestamp_granularities[]": jsonable_encoder(timestamp_granularities)
+                if timestamp_granularities is not OMIT
+                else OMIT,
+                "transcript_mode": transcript_mode,
             },
             files={
                 "file": file,
@@ -345,9 +388,9 @@ class AsyncRawTranscriptionsClient:
                 raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnprocessableEntityErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnprocessableEntityErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -356,9 +399,9 @@ class AsyncRawTranscriptionsClient:
                 raise TooManyRequestsError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        GatewayTimeoutErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=GatewayTimeoutErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -367,9 +410,9 @@ class AsyncRawTranscriptionsClient:
                 raise InvalidTokenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        ForbiddenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=ForbiddenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -378,9 +421,9 @@ class AsyncRawTranscriptionsClient:
                 raise ClientClosedRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InternalServerErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InternalServerErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -400,9 +443,9 @@ class AsyncRawTranscriptionsClient:
                 raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        NotImplementedErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=NotImplementedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -422,9 +465,9 @@ class AsyncRawTranscriptionsClient:
                 raise GatewayTimeoutError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        InvalidTokenErrorBody,
                         construct_type(
-                            type_=typing.Any,  # type: ignore
+                            type_=InvalidTokenErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

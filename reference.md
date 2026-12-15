@@ -447,7 +447,7 @@ Safety modes are not yet configurable in combination with `tools`, `tool_results
 
 **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-**Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+**Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
 Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
     
@@ -916,7 +916,7 @@ Safety modes are not yet configurable in combination with `tools`, `tool_results
 
 **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-**Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+**Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
 
 Compatible Deployments: Cohere Platform, Azure, AWS Sagemaker/Bedrock, Private Deployments
     
@@ -1023,7 +1023,7 @@ The final event will contain the complete response, and will contain an `is_fini
 
 **model:** `typing.Optional[str]` 
 
-The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
 Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
     
 </dd>
@@ -1287,7 +1287,7 @@ The final event will contain the complete response, and will contain an `is_fini
 
 **model:** `typing.Optional[str]` 
 
-The identifier of the model to generate with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental).
+The identifier of the model to generate with. See the available [Cohere models](https://docs.cohere.com/docs/models).
 Smaller, "light" models are faster, while larger models will perform better. [Custom models](https://docs.cohere.com/docs/training-custom-models) can also be supplied with their full ID.
     
 </dd>
@@ -1707,7 +1707,7 @@ We recommend a maximum of 1,000 documents for optimal endpoint performance.
 <dl>
 <dd>
 
-**model:** `typing.Optional[str]` — The identifier of the model to use, eg `rerank-v3.5`.
+**model:** `typing.Optional[str]` — The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
     
 </dd>
 </dl>
@@ -2005,7 +2005,7 @@ client.summarize(
 <dl>
 <dd>
 
-**model:** `typing.Optional[str]` — The identifier of the model to generate the summary with. Currently available models are `command` (default), `command-nightly` (experimental), `command-light`, and `command-light-nightly` (experimental). Smaller, "light" models are faster, while larger models will perform better.
+**model:** `typing.Optional[str]` — The identifier of the model to generate the summary with. See the available [Cohere models](https://docs.cohere.com/docs/models). Smaller, "light" models are faster, while larger models will perform better.
     
 </dd>
 </dl>
@@ -2284,7 +2284,7 @@ client.check_api_key()
 </details>
 
 ## V2
-<details><summary><code>client.v2.<a href="src/cohere/v2/client.py">chat_stream</a>(...) -> typing.Iterator[bytes]</code></summary>
+<details><summary><code>client.v2.<a href="src/cohere/v2/client.py#L51-L219">chat_stream</a>(...) -> typing.Iterator[bytes]</code></summary>
 <dl>
 <dd>
 
@@ -2431,7 +2431,7 @@ Safety modes are not yet configurable in combination with `tools` and `documents
 
 **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-**Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+**Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
     
 </dd>
 </dl>
@@ -2582,7 +2582,7 @@ If tool_choice isn't specified, then the model is free to choose whether to use 
 </dl>
 </details>
 
-<details><summary><code>client.v2.<a href="src/cohere/v2/client.py">chat</a>(...) -> V2ChatResponse</code></summary>
+<details><summary><code>client.v2.<a href="src/cohere/v2/client.py#L221-L387">chat</a>(...) -> V2ChatResponse</code></summary>
 <dl>
 <dd>
 
@@ -2729,7 +2729,7 @@ Safety modes are not yet configurable in combination with `tools` and `documents
 
 **Note**: This parameter is only compatible newer Cohere models, starting with [Command R 08-2024](https://docs.cohere.com/docs/command-r#august-2024-release) and [Command R+ 08-2024](https://docs.cohere.com/docs/command-r-plus#august-2024-release).
 
-**Note**: `command-r7b-12-2024` and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
+**Note**: [`command-r7b-12-2024`](https://docs.cohere.com/v2/docs/command-r7b) and newer models only support `"CONTEXTUAL"` and `"STRICT"` modes.
     
 </dd>
 </dl>
@@ -2880,7 +2880,7 @@ If tool_choice isn't specified, then the model is free to choose whether to use 
 </dl>
 </details>
 
-<details><summary><code>client.v2.<a href="src/cohere/v2/client.py">parse</a>(...) -> ParseResponse</code></summary>
+<details><summary><code>client.v2.<a href="src/cohere/v2/client.py#L389-L443">parse</a>(...) -> ParseResponse</code></summary>
 <dl>
 <dd>
 
@@ -2945,7 +2945,7 @@ client.v2.parse(
 <dl>
 <dd>
 
-**model:** `str` — The name of a compatible Cohere parse model.
+**model:** `str` — The name of a compatible [Cohere Parse model](https://docs.cohere.com/docs/parse).
     
 </dd>
 </dl>
@@ -2981,7 +2981,7 @@ client.v2.parse(
 </dl>
 </details>
 
-<details><summary><code>client.v2.<a href="src/cohere/v2/client.py">embed</a>(...) -> EmbedByTypeResponse</code></summary>
+<details><summary><code>client.v2.<a href="src/cohere/v2/client.py#L445-L554">embed</a>(...) -> EmbedByTypeResponse</code></summary>
 <dl>
 <dd>
 
@@ -3106,7 +3106,7 @@ For **Embed v4.0 and newer** models, there is no limit on the number of images p
 
 **output_dimension:** `typing.Optional[int]` 
 
-The number of dimensions of the output embedding. This is only available for `embed-v4` and newer models.
+The number of dimensions of the output embedding. This is only available for [`embed-v4`](https://docs.cohere.com/docs/cohere-embed) and newer models.
 For supported dimensions, please refer to the [Embed models](https://docs.cohere.com/docs/cohere-embed) page.
     
 </dd>
@@ -3166,7 +3166,7 @@ If `NONE` is selected, when the input exceeds the maximum input token length an 
 </dl>
 </details>
 
-<details><summary><code>client.v2.<a href="src/cohere/v2/client.py">rerank</a>(...) -> V2RerankResponse</code></summary>
+<details><summary><code>client.v2.<a href="src/cohere/v2/client.py#L556-L642">rerank</a>(...) -> V2RerankResponse</code></summary>
 <dl>
 <dd>
 
@@ -3233,7 +3233,7 @@ client.v2.rerank(
 <dl>
 <dd>
 
-**model:** `str` — The identifier of the model to use, eg `rerank-v5.0-pro`.
+**model:** `str` — The identifier of one of the available [Rerank models](https://docs.cohere.com/docs/rerank).
     
 </dd>
 </dl>
@@ -3309,7 +3309,7 @@ For optimal performance we recommend against sending more than 1,000 documents i
 </details>
 
 ## Batches
-<details><summary><code>client.batches.<a href="src/cohere/batches/client.py">list</a>(...) -> ListBatchesResponse</code></summary>
+<details><summary><code>client.batches.<a href="src/cohere/batches/client.py#L33-L85">list</a>(...) -> ListBatchesResponse</code></summary>
 <dl>
 <dd>
 
@@ -3411,7 +3411,7 @@ Use `created_at` for creation time or `updated_at` for last updated time.
 </dl>
 </details>
 
-<details><summary><code>client.batches.<a href="src/cohere/batches/client.py">create</a>(...) -> CreateBatchResponse</code></summary>
+<details><summary><code>client.batches.<a href="src/cohere/batches/client.py#L87-L121">create</a>(...) -> CreateBatchResponse</code></summary>
 <dl>
 <dd>
 
@@ -3489,7 +3489,7 @@ client.batches.create(
 </dl>
 </details>
 
-<details><summary><code>client.batches.<a href="src/cohere/batches/client.py">retrieve</a>(...) -> GetBatchResponse</code></summary>
+<details><summary><code>client.batches.<a href="src/cohere/batches/client.py#L123-L153">retrieve</a>(...) -> GetBatchResponse</code></summary>
 <dl>
 <dd>
 
@@ -3562,7 +3562,7 @@ client.batches.retrieve(
 </dl>
 </details>
 
-<details><summary><code>client.batches.<a href="src/cohere/batches/client.py">cancel</a>(...) -> CancelBatchResponse</code></summary>
+<details><summary><code>client.batches.<a href="src/cohere/batches/client.py#L155-L185">cancel</a>(...) -> CancelBatchResponse</code></summary>
 <dl>
 <dd>
 
@@ -3636,7 +3636,7 @@ client.batches.cancel(
 </details>
 
 ## EmbedJobs
-<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py">list</a>() -> ListEmbedJobResponse</code></summary>
+<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py#L34-L59">list</a>() -> ListEmbedJobResponse</code></summary>
 <dl>
 <dd>
 
@@ -3699,7 +3699,7 @@ client.embed_jobs.list()
 </dl>
 </details>
 
-<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py">create</a>(...) -> CreateEmbedJobResponse</code></summary>
+<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py#L61-L133">create</a>(...) -> CreateEmbedJobResponse</code></summary>
 <dl>
 <dd>
 
@@ -3754,16 +3754,7 @@ client.embed_jobs.create(
 <dl>
 <dd>
 
-**model:** `str` 
-
-ID of the embedding model.
-
-Available models and corresponding embedding dimensions:
-
-- `embed-english-v3.0` : 1024
-- `embed-multilingual-v3.0` : 1024
-- `embed-english-light-v3.0` : 384
-- `embed-multilingual-light-v3.0` : 384
+**model:** `str` — ID of one of the available [Embedding models](https://docs.cohere.com/docs/cohere-embed).
     
 </dd>
 </dl>
@@ -3835,7 +3826,7 @@ Passing `START` will discard the start of the input. `END` will discard the end 
 </dl>
 </details>
 
-<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py">get</a>(...) -> EmbedJob</code></summary>
+<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py#L135-L165">get</a>(...) -> EmbedJob</code></summary>
 <dl>
 <dd>
 
@@ -3908,7 +3899,7 @@ client.embed_jobs.get(
 </dl>
 </details>
 
-<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py">cancel</a>(...)</code></summary>
+<details><summary><code>client.embed_jobs.<a href="src/cohere/embed_jobs/client.py#L167-L196">cancel</a>(...)</code></summary>
 <dl>
 <dd>
 
@@ -3982,7 +3973,7 @@ client.embed_jobs.cancel(
 </details>
 
 ## Datasets
-<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py">list</a>(...) -> DatasetsListResponse</code></summary>
+<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py#L36-L110">list</a>(...) -> DatasetsListResponse</code></summary>
 <dl>
 <dd>
 
@@ -4101,7 +4092,7 @@ client.datasets.list(
 </dl>
 </details>
 
-<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py">create</a>(...) -> DatasetsCreateResponse</code></summary>
+<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py#L112-L202">create</a>(...) -> DatasetsCreateResponse</code></summary>
 <dl>
 <dd>
 
@@ -4259,7 +4250,7 @@ client.datasets.create(
 </dl>
 </details>
 
-<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py">get_usage</a>() -> DatasetsGetUsageResponse</code></summary>
+<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py#L204-L229">get_usage</a>() -> DatasetsGetUsageResponse</code></summary>
 <dl>
 <dd>
 
@@ -4322,7 +4313,7 @@ client.datasets.get_usage()
 </dl>
 </details>
 
-<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py">get</a>(...) -> DatasetsGetResponse</code></summary>
+<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py#L231-L260">get</a>(...) -> DatasetsGetResponse</code></summary>
 <dl>
 <dd>
 
@@ -4395,7 +4386,7 @@ client.datasets.get(
 </dl>
 </details>
 
-<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py">delete</a>(...) -> typing.Dict[str, typing.Any]</code></summary>
+<details><summary><code>client.datasets.<a href="src/cohere/datasets/client.py#L262-L293">delete</a>(...) -> typing.Dict[str, typing.Any]</code></summary>
 <dl>
 <dd>
 
@@ -4469,7 +4460,7 @@ client.datasets.delete(
 </details>
 
 ## Connectors
-<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py">list</a>(...) -> ListConnectorsResponse</code></summary>
+<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py#L36-L76">list</a>(...) -> ListConnectorsResponse</code></summary>
 <dl>
 <dd>
 
@@ -4551,7 +4542,7 @@ client.connectors.list(
 </dl>
 </details>
 
-<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py">create</a>(...) -> CreateConnectorResponse</code></summary>
+<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py#L78-L152">create</a>(...) -> CreateConnectorResponse</code></summary>
 <dl>
 <dd>
 
@@ -4681,7 +4672,7 @@ client.connectors.create(
 </dl>
 </details>
 
-<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py">get</a>(...) -> GetConnectorResponse</code></summary>
+<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py#L154-L184">get</a>(...) -> GetConnectorResponse</code></summary>
 <dl>
 <dd>
 
@@ -4754,7 +4745,7 @@ client.connectors.get(
 </dl>
 </details>
 
-<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py">delete</a>(...) -> DeleteConnectorResponse</code></summary>
+<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py#L186-L216">delete</a>(...) -> DeleteConnectorResponse</code></summary>
 <dl>
 <dd>
 
@@ -4827,7 +4818,7 @@ client.connectors.delete(
 </dl>
 </details>
 
-<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py">update</a>(...) -> UpdateConnectorResponse</code></summary>
+<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py#L218-L289">update</a>(...) -> UpdateConnectorResponse</code></summary>
 <dl>
 <dd>
 
@@ -4956,7 +4947,7 @@ client.connectors.update(
 </dl>
 </details>
 
-<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py">o_auth_authorize</a>(...) -> OAuthAuthorizeResponse</code></summary>
+<details><summary><code>client.connectors.<a href="src/cohere/connectors/client.py#L291-L333">o_auth_authorize</a>(...) -> OAuthAuthorizeResponse</code></summary>
 <dl>
 <dd>
 
@@ -5039,7 +5030,7 @@ client.connectors.o_auth_authorize(
 </details>
 
 ## Models
-<details><summary><code>client.models.<a href="src/cohere/models/client.py">get</a>(...) -> GetModelResponse</code></summary>
+<details><summary><code>client.models.<a href="src/cohere/models/client.py#L28-L57">get</a>(...) -> GetModelResponse</code></summary>
 <dl>
 <dd>
 
@@ -5112,7 +5103,7 @@ client.models.get(
 </dl>
 </details>
 
-<details><summary><code>client.models.<a href="src/cohere/models/client.py">list</a>(...) -> ListModelsResponse</code></summary>
+<details><summary><code>client.models.<a href="src/cohere/models/client.py#L59-L116">list</a>(...) -> ListModelsResponse</code></summary>
 <dl>
 <dd>
 
@@ -5216,7 +5207,7 @@ Defaults to `20`, min value of `1`, max value of `1000`.
 </details>
 
 ## /finetuning
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">list_finetuned_models</a>(...) -> ListFinetunedModelsResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L37-L90">list_finetuned_models</a>(...) -> ListFinetunedModelsResponse</code></summary>
 <dl>
 <dd>
 
@@ -5317,7 +5308,7 @@ Supported sorting fields:
 </dl>
 </details>
 
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">create_finetuned_model</a>(...) -> CreateFinetunedModelResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L92-L132">create_finetuned_model</a>(...) -> CreateFinetunedModelResponse</code></summary>
 <dl>
 <dd>
 
@@ -5399,7 +5390,7 @@ client.finetuning.create_finetuned_model(
 </dl>
 </details>
 
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">get_finetuned_model</a>(...) -> GetFinetunedModelResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L134-L166">get_finetuned_model</a>(...) -> GetFinetunedModelResponse</code></summary>
 <dl>
 <dd>
 
@@ -5472,7 +5463,7 @@ client.finetuning.get_finetuned_model(
 </dl>
 </details>
 
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">delete_finetuned_model</a>(...) -> DeleteFinetunedModelResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L168-L201">delete_finetuned_model</a>(...) -> DeleteFinetunedModelResponse</code></summary>
 <dl>
 <dd>
 
@@ -5546,7 +5537,7 @@ client.finetuning.delete_finetuned_model(
 </dl>
 </details>
 
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">update_finetuned_model</a>(...) -> UpdateFinetunedModelResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L203-L251">update_finetuned_model</a>(...) -> UpdateFinetunedModelResponse</code></summary>
 <dl>
 <dd>
 
@@ -5643,7 +5634,7 @@ client.finetuning.update_finetuned_model(
 </dl>
 </details>
 
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">list_events</a>(...) -> ListEventsResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L253-L317">list_events</a>(...) -> ListEventsResponse</code></summary>
 <dl>
 <dd>
 
@@ -5755,7 +5746,7 @@ Supported sorting fields:
 </dl>
 </details>
 
-<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py">list_training_step_metrics</a>(...) -> ListTrainingStepMetricsResponse</code></summary>
+<details><summary><code>client.finetuning.<a href="src/cohere/finetuning/client.py#L319-L369">list_training_step_metrics</a>(...) -> ListTrainingStepMetricsResponse</code></summary>
 <dl>
 <dd>
 
@@ -5852,7 +5843,7 @@ Maximum number of results to be returned by the server. If 0, defaults to
 </details>
 
 ## Audio Transcriptions
-<details><summary><code>client.audio.transcriptions.<a href="src/cohere/audio/transcriptions/client.py">create</a>(...) -> AudioTranscriptionsCreateResponse</code></summary>
+<details><summary><code>client.audio.transcriptions.<a href="src/cohere/audio/transcriptions/client.py#L32-L101">create</a>(...) -> AudioTranscriptionsCreateResponse</code></summary>
 <dl>
 <dd>
 
@@ -5907,7 +5898,7 @@ client.audio.transcriptions.create(
 <dl>
 <dd>
 
-**model:** `str` — ID of the model to use.
+**model:** `str` — ID of one of the available [Cohere Transcribe models](https://docs.cohere.com/docs/transcribe).
     
 </dd>
 </dl>
@@ -5915,7 +5906,7 @@ client.audio.transcriptions.create(
 <dl>
 <dd>
 
-**language:** `str` — The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format.
+**language:** `str` — The language of the input audio, supplied in [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) format. Set to `auto` to let the model detect the language. `auto` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
     
 </dd>
 </dl>
@@ -5932,6 +5923,30 @@ client.audio.transcriptions.create(
 <dd>
 
 **temperature:** `typing.Optional[float]` — The sampling temperature, between 0 and 1. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**response_format:** `typing.Optional[AudioTranscriptionsCreateRequestResponseFormat]` — The format of the response. `json` returns only the transcribed text. `verbose_json` also returns the audio duration, the language, and, when requested with `timestamp_granularities`, word-level timestamps. `verbose_json` is only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timestamp_granularities:** `typing.Optional[typing.List[typing.Literal]]` — The timestamp granularities to populate for this transcription. `response_format` must be set to `verbose_json` to use timestamp granularities. Only `word` is supported. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**transcript_mode:** `typing.Optional[AudioTranscriptionsCreateRequestTranscriptMode]` — Controls whether disfluencies such as filler words and repetitions are kept. `verbatim` keeps them, `clean` removes them. Only supported by `cohere-transcribe-2.0`, `cohere-transcribe-2.0-nano`, and newer models. Earlier models such as `cohere-transcribe-03-2026` return an error when `clean` is set.
     
 </dd>
 </dl>

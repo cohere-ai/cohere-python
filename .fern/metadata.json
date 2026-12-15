@@ -1,7 +1,7 @@
 {
-  "cliVersion": "5.55.0",
+  "cliVersion": "5.250.0",
   "generatorName": "fernapi/fern-python-sdk",
-  "generatorVersion": "5.41.10",
+  "generatorVersion": "5.43.3",
   "generatorConfig": {
     "tcp_keepalive": {
       "enabled": true,
@@ -103,10 +103,10 @@
       }
     ]
   },
-  "originGitCommit": "3046bf5b0965ea8c415da85a8670f39d68259d12",
+  "originGitCommit": "171d844a94f613a01b617c7a16c714c5a82d9013",
   "originGitCommitIsDirty": false,
   "invokedBy": "ci",
-  "requestedVersion": "7.3.2",
+  "requestedVersion": "7.4.0",
   "ciProvider": "github",
-  "sdkVersion": "7.3.2"
+  "sdkVersion": "7.4.0"
 }

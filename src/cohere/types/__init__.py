@@ -149,6 +149,8 @@ if typing.TYPE_CHECKING:
     from .embedding_type import EmbeddingType
     from .finetune_dataset_metrics import FinetuneDatasetMetrics
     from .finish_reason import FinishReason
+    from .forbidden_error_body import ForbiddenErrorBody
+    from .gateway_timeout_error_body import GatewayTimeoutErrorBody
     from .generate_request_return_likelihoods import GenerateRequestReturnLikelihoods
     from .generate_request_truncate import GenerateRequestTruncate
     from .generate_stream_end import GenerateStreamEnd
@@ -172,6 +174,8 @@ if typing.TYPE_CHECKING:
     from .image_content import ImageContent
     from .image_url import ImageUrl
     from .image_url_detail import ImageUrlDetail
+    from .internal_server_error_body import InternalServerErrorBody
+    from .invalid_token_error_body import InvalidTokenErrorBody
     from .json_response_format import JsonResponseFormat
     from .json_response_format_v2 import JsonResponseFormatV2
     from .label_metric import LabelMetric
@@ -182,6 +186,7 @@ if typing.TYPE_CHECKING:
     from .message import ChatbotMessage, Message, SystemMessage, ToolMessage, UserMessage
     from .metrics import Metrics
     from .non_streamed_chat_response import NonStreamedChatResponse
+    from .not_implemented_error_body import NotImplementedErrorBody
     from .o_auth_authorize_response import OAuthAuthorizeResponse
     from .parse_block import ImageParseBlock, ParseBlock, TableParseBlock, TextParseBlock
     from .parse_blocks_page_variant import ParseBlocksPageVariant
@@ -251,6 +256,7 @@ if typing.TYPE_CHECKING:
     from .tool_result import ToolResult
     from .tool_v2 import ToolV2
     from .tool_v2function import ToolV2Function
+    from .unprocessable_entity_error_body import UnprocessableEntityErrorBody
     from .update_connector_response import UpdateConnectorResponse
     from .usage import Usage
     from .usage_billed_units import UsageBilledUnits
@@ -392,6 +398,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "EmbeddingsFloatsEmbedResponse": ".embed_response",
     "FinetuneDatasetMetrics": ".finetune_dataset_metrics",
     "FinishReason": ".finish_reason",
+    "ForbiddenErrorBody": ".forbidden_error_body",
+    "GatewayTimeoutErrorBody": ".gateway_timeout_error_body",
     "GenerateRequestReturnLikelihoods": ".generate_request_return_likelihoods",
     "GenerateRequestTruncate": ".generate_request_truncate",
     "GenerateStreamEnd": ".generate_stream_end",
@@ -413,6 +421,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ImageUrlContent": ".content",
     "ImageUrlDetail": ".image_url_detail",
     "ImageUrlEmbedContent": ".embed_content",
+    "InternalServerErrorBody": ".internal_server_error_body",
+    "InvalidTokenErrorBody": ".invalid_token_error_body",
     "JsonObjectResponseFormat": ".response_format",
     "JsonObjectResponseFormatV2": ".response_format_v2",
     "JsonResponseFormat": ".json_response_format",
@@ -426,6 +436,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "Message": ".message",
     "Metrics": ".metrics",
     "NonStreamedChatResponse": ".non_streamed_chat_response",
+    "NotImplementedErrorBody": ".not_implemented_error_body",
     "OAuthAuthorizeResponse": ".o_auth_authorize_response",
     "ParseBlock": ".parse_block",
     "ParseBlocksPageVariant": ".parse_blocks_page_variant",
@@ -511,6 +522,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ToolSource": ".source",
     "ToolV2": ".tool_v2",
     "ToolV2Function": ".tool_v2function",
+    "UnprocessableEntityErrorBody": ".unprocessable_entity_error_body",
     "UpdateConnectorResponse": ".update_connector_response",
     "Usage": ".usage",
     "UsageBilledUnits": ".usage_billed_units",
@@ -678,6 +690,8 @@ __all__ = [
     "EmbeddingsFloatsEmbedResponse",
     "FinetuneDatasetMetrics",
     "FinishReason",
+    "ForbiddenErrorBody",
+    "GatewayTimeoutErrorBody",
     "GenerateRequestReturnLikelihoods",
     "GenerateRequestTruncate",
     "GenerateStreamEnd",
@@ -699,6 +713,8 @@ __all__ = [
     "ImageUrlContent",
     "ImageUrlDetail",
     "ImageUrlEmbedContent",
+    "InternalServerErrorBody",
+    "InvalidTokenErrorBody",
     "JsonObjectResponseFormat",
     "JsonObjectResponseFormatV2",
     "JsonResponseFormat",
@@ -712,6 +728,7 @@ __all__ = [
     "Message",
     "Metrics",
     "NonStreamedChatResponse",
+    "NotImplementedErrorBody",
     "OAuthAuthorizeResponse",
     "ParseBlock",
     "ParseBlocksPageVariant",
@@ -797,6 +814,7 @@ __all__ = [
     "ToolSource",
     "ToolV2",
     "ToolV2Function",
+    "UnprocessableEntityErrorBody",
     "UpdateConnectorResponse",
     "Usage",
     "UsageBilledUnits",
