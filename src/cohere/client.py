@@ -129,6 +129,16 @@ def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
     return None
 
 
+def _with_offline_fallback_header(request_options: typing.Optional[RequestOptions]) -> RequestOptions:
+    """Return a copy of `request_options` flagged as an offline tokenizer fallback, leaving the caller's dicts untouched."""
+    opts: RequestOptions = dict(request_options or {})  # type: ignore
+    opts["additional_headers"] = {
+        **(opts.get("additional_headers") or {}),
+        "sdk-api-warning-message": "offline_tokenizer_failed",
+    }
+    return opts
+
+
 class Client(BaseCohere, CacheMixin):
     _executor: ThreadPoolExecutor
 
@@ -336,7 +346,7 @@ class Client(BaseCohere, CacheMixin):
     ) -> TokenizeResponse:
         # `offline` parameter controls whether to use an offline tokenizer. If set to True, the tokenizer config will be downloaded (and cached),
         # and the request will be processed using the offline tokenizer. If set to False, the request will be processed using the API. The default value is True.
-        opts: RequestOptions = request_options or {}  # type: ignore
+        opts = request_options
 
         if offline:
             try:
@@ -344,8 +354,7 @@ class Client(BaseCohere, CacheMixin):
                 return TokenizeResponse(tokens=tokens, token_strings=[])
             except Exception:
                 # Fallback to calling the API.
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_fallback_header(request_options)
         return super().tokenize(text=text, model=model, request_options=opts)
 
     def detokenize(
@@ -358,7 +367,7 @@ class Client(BaseCohere, CacheMixin):
     ) -> DetokenizeResponse:
         # `offline` parameter controls whether to use an offline tokenizer. If set to True, the tokenizer config will be downloaded (and cached),
         # and the request will be processed using the offline tokenizer. If set to False, the request will be processed using the API. The default value is True.
-        opts: RequestOptions = request_options or {}  # type: ignore
+        opts = request_options
 
         if offline:
             try:
@@ -366,8 +375,7 @@ class Client(BaseCohere, CacheMixin):
                 return DetokenizeResponse(text=text)
             except Exception:
                 # Fallback to calling the API.
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_fallback_header(request_options)
 
         return super().detokenize(tokens=tokens, model=model, request_options=opts)
 
@@ -532,14 +540,13 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
     ) -> TokenizeResponse:
         # `offline` parameter controls whether to use an offline tokenizer. If set to True, the tokenizer config will be downloaded (and cached),
         # and the request will be processed using the offline tokenizer. If set to False, the request will be processed using the API. The default value is True.
-        opts: RequestOptions = request_options or {}  # type: ignore
+        opts = request_options
         if offline:
             try:
                 tokens = await local_tokenizers.async_local_tokenize(self, model=model, text=text)
                 return TokenizeResponse(tokens=tokens, token_strings=[])
             except Exception:
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_fallback_header(request_options)
 
         return await super().tokenize(text=text, model=model, request_options=opts)
 
@@ -553,14 +560,13 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
     ) -> DetokenizeResponse:
         # `offline` parameter controls whether to use an offline tokenizer. If set to True, the tokenizer config will be downloaded (and cached),
         # and the request will be processed using the offline tokenizer. If set to False, the request will be processed using the API. The default value is True.
-        opts: RequestOptions = request_options or {}  # type: ignore
+        opts = request_options
         if offline:
             try:
                 text = await local_tokenizers.async_local_detokenize(self, model=model, tokens=tokens)
                 return DetokenizeResponse(text=text)
             except Exception:
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_fallback_header(request_options)
 
         return await super().detokenize(tokens=tokens, model=model, request_options=opts)
 
