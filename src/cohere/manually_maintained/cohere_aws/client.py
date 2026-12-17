@@ -3,18 +3,37 @@ import os
 import tarfile
 import tempfile
 import time
+import typing
 from typing import Any, Dict, List, Optional, Union
 
+from ..lazy_aws_deps import lazy_boto3, lazy_botocore, lazy_sagemaker
+from .chat import Chat, StreamingChat
 from .classification import Classification, Classifications
 from .embeddings import Embeddings
 from .error import CohereError
 from .generation import Generations, StreamingGenerations
-from .chat import Chat, StreamingChat
+from .mode import Mode
 from .rerank import Reranking
 from .summary import Summary
-from .mode import Mode
-import typing
-from ..lazy_aws_deps import lazy_boto3, lazy_botocore, lazy_sagemaker
+
+
+def _safe_extract_tar(tar: tarfile.TarFile, destination: str) -> None:
+    """Extract model archives without allowing paths or links outside destination."""
+    destination = os.path.abspath(destination)
+    for member in tar.getmembers():
+        member_path = os.path.abspath(os.path.join(destination, member.name))
+        try:
+            is_within_destination = os.path.commonpath((destination, member_path)) == destination
+        except ValueError as exc:
+            raise CohereError(f"Archive member path is on a different filesystem: {member.name}") from exc
+        if not is_within_destination:
+            raise CohereError(f"Unsafe archive member path: {member.name}")
+        if member.issym() or member.islnk():
+            raise CohereError(f"Archive links are not supported: {member.name}")
+        if not (member.isdir() or member.isfile()):
+            raise CohereError(f"Unsupported archive member type: {member.name}")
+    tar.extractall(destination)
+
 
 class Client:
     def __init__(
@@ -108,7 +127,7 @@ class Client:
                 print(f"Adding fine-tuned model: {s3_tar_model}")
                 lazy_sagemaker().s3.S3Downloader.download(s3_tar_model, local_tar_models_dir, sagemaker_session=self._sess)
                 with tarfile.open(os.path.join(local_tar_models_dir, s3_tar_model.split("/")[-1])) as tar:
-                    tar.extractall(local_models_dir)
+                    _safe_extract_tar(tar, local_models_dir)
 
             # Compress local_models_dir to a tar.gz file
             model_tar = os.path.join(tmpdir, "models.tar.gz")

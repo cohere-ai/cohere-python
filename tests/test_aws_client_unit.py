@@ -8,9 +8,13 @@ Covers:
 """
 
 import inspect
+import io
 import json
 import os
+import tarfile
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -72,6 +76,80 @@ class TestSigV4HostHeader(unittest.TestCase):
                 signed_headers["host"],
                 "bedrock-runtime.us-east-1.amazonaws.com",
             )
+
+
+class TestSafeTarExtraction(unittest.TestCase):
+    def test_extracts_regular_files(self) -> None:
+        from cohere.manually_maintained.cohere_aws.client import _safe_extract_tar
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            archive = Path(tmpdir) / "models.tar"
+            destination = Path(tmpdir) / "models"
+            destination.mkdir()
+            info = tarfile.TarInfo("weights.bin")
+            info.size = len(b"model")
+            with tarfile.open(archive, "w") as tar:
+                tar.addfile(info, io.BytesIO(b"model"))
+
+            with tarfile.open(archive) as tar:
+                _safe_extract_tar(tar, str(destination))
+
+            self.assertEqual((destination / "weights.bin").read_bytes(), b"model")
+
+    def test_rejects_escaping_and_absolute_paths(self) -> None:
+        from cohere.manually_maintained.cohere_aws.client import CohereError, _safe_extract_tar
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for member_name in ("../../escaped-model", "/absolute-model"):
+                archive = Path(tmpdir) / f"{len(member_name)}.tar"
+                info = tarfile.TarInfo(member_name)
+                info.size = len(b"model")
+                with tarfile.open(archive, "w") as tar:
+                    tar.addfile(info, io.BytesIO(b"model"))
+
+                with tarfile.open(archive) as tar:
+                    with self.assertRaises(CohereError):
+                        _safe_extract_tar(tar, str(Path(tmpdir) / "models"))
+
+    def test_rejects_links_and_special_files(self) -> None:
+        from cohere.manually_maintained.cohere_aws.client import CohereError, _safe_extract_tar
+
+        member_types = {
+            "symbolic-link": (tarfile.SYMTYPE, "target"),
+            "hard-link": (tarfile.LNKTYPE, "target"),
+            "fifo": (tarfile.FIFOTYPE, None),
+            "character-device": (tarfile.CHRTYPE, None),
+            "block-device": (tarfile.BLKTYPE, None),
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for name, (member_type, linkname) in member_types.items():
+                archive = Path(tmpdir) / f"{name}.tar"
+                info = tarfile.TarInfo(name)
+                info.type = member_type
+                if linkname:
+                    info.linkname = linkname
+                with tarfile.open(archive, "w") as tar:
+                    tar.addfile(info)
+
+                with tarfile.open(archive) as tar:
+                    with self.assertRaises(CohereError):
+                        _safe_extract_tar(tar, str(Path(tmpdir) / "models"))
+
+    def test_converts_cross_drive_path_error(self) -> None:
+        from cohere.manually_maintained.cohere_aws.client import CohereError, _safe_extract_tar
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            archive = Path(tmpdir) / "models.tar"
+            info = tarfile.TarInfo("weights.bin")
+            with tarfile.open(archive, "w") as tar:
+                tar.addfile(info)
+
+            with tarfile.open(archive) as tar, patch(
+                "cohere.manually_maintained.cohere_aws.client.os.path.commonpath",
+                side_effect=ValueError("Paths have different drives"),
+            ):
+                with self.assertRaisesRegex(CohereError, "different filesystem"):
+                    _safe_extract_tar(tar, str(Path(tmpdir) / "models"))
 
 
 class TestModeConditionalInit(unittest.TestCase):
