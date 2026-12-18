@@ -1421,5 +1421,64 @@ region=us-chicago-1
         self.assertEqual(events[0]["delta"]["message"]["content"]["text"], " world")
         self.assertEqual(events[1]["type"], "content-end")
 
+class TestOciV1EmbedNonFloatTypes(unittest.TestCase):
+    """Unit tests for OCI V1 embed non-float embedding type handling.
+
+    Regression for: https://github.com/cohere-ai/cohere-python/issues/854
+    transform_oci_response_to_cohere always read only the 'float' key and
+    hardcoded response_type='embeddings_floats' for V1 clients, so requesting
+    int8 or any non-float type returned an empty list with no error.
+    """
+
+    def _transform(self, oci_response: dict, is_v2: bool = False) -> dict:
+        from cohere.oci_client import transform_oci_response_to_cohere
+        return transform_oci_response_to_cohere("embed", oci_response, is_v2=is_v2)
+
+    def _oci_response(self, embeddings_by_type: dict) -> dict:
+        return {
+            "embeddingsByType": embeddings_by_type,
+            "usage": {"totalTokens": 10},
+        }
+
+    # --- existing V1 float-only behaviour must be unchanged ---
+
+    def test_v1_float_only_returns_embeddings_floats(self):
+        """V1 float-only response keeps response_type='embeddings_floats'."""
+        oci = self._oci_response({"float": [[0.1, 0.2], [0.3, 0.4]]})
+        result = self._transform(oci, is_v2=False)
+        self.assertEqual(result["response_type"], "embeddings_floats")
+        self.assertEqual(result["embeddings"], [[0.1, 0.2], [0.3, 0.4]])
+
+    # --- regression cases ---
+
+    def test_v1_int8_only_not_dropped(self):
+        """V1 int8-only response must not return an empty list.
+
+        Before fix: normalized_embeddings.get('float', []) returned [] when
+        only int8 was present.
+        """
+        oci = self._oci_response({"int8": [[1, 2], [3, 4]]})
+        result = self._transform(oci, is_v2=False)
+        self.assertEqual(result["response_type"], "embeddings_by_type")
+        self.assertEqual(result["embeddings"]["int8"], [[1, 2], [3, 4]])
+
+    def test_v1_float_and_int8_int8_not_dropped(self):
+        """V1 response with both float and int8 must return both types."""
+        oci = self._oci_response({"float": [[0.1, 0.2]], "int8": [[1, 2]]})
+        result = self._transform(oci, is_v2=False)
+        self.assertEqual(result["response_type"], "embeddings_by_type")
+        self.assertEqual(result["embeddings"]["float"], [[0.1, 0.2]])
+        self.assertEqual(result["embeddings"]["int8"], [[1, 2]])
+
+    # --- V2 path is unchanged ---
+
+    def test_v2_float_still_returns_embeddings_by_type(self):
+        """V2 float-only response keeps response_type='embeddings_by_type'."""
+        oci = self._oci_response({"float": [[0.1, 0.2]]})
+        result = self._transform(oci, is_v2=True)
+        self.assertEqual(result["response_type"], "embeddings_by_type")
+        self.assertEqual(result["embeddings"]["float"], [[0.1, 0.2]])
+
+
 if __name__ == "__main__":
     unittest.main()
