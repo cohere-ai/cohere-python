@@ -887,10 +887,16 @@ def transform_oci_response_to_cohere(
         else:
             normalized_embeddings = {"float": embeddings_data}
 
-        if is_v2:
+        # V2 always returns a by-type dict. V1 returns floats when only float data is
+        # present; otherwise return a by-type dict so non-float types (int8, uint8, …)
+        # are not silently discarded.
+        has_non_float = not is_v2 and (len(normalized_embeddings) > 1 or "float" not in normalized_embeddings)
+        if is_v2 or has_non_float:
             embeddings = normalized_embeddings
+            response_type = "embeddings_by_type"
         else:
             embeddings = normalized_embeddings.get("float", [])
+            response_type = "embeddings_floats"
 
         meta = {
             "api_version": {"version": "1"},
@@ -900,8 +906,6 @@ def transform_oci_response_to_cohere(
             meta["tokens"] = usage["tokens"]
         if "billed_units" in usage:
             meta["billed_units"] = usage["billed_units"]
-
-        response_type = "embeddings_by_type" if is_v2 else "embeddings_floats"
 
         return {
             "response_type": response_type,
