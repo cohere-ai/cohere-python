@@ -105,7 +105,8 @@ def wait(
         if timeout is not None and time.time() - start_time > timeout:
             raise TimeoutError(f"wait timed out after {timeout} seconds")
 
-        time.sleep(interval)
+        sleep_for = interval if timeout is None else min(interval, timeout - (time.time() - start_time))
+        time.sleep(max(0, sleep_for))
         print("...")
 
         job = get_job(cohere, awaitable)
@@ -151,7 +152,8 @@ async def async_wait(
         if timeout is not None and time.time() - start_time > timeout:
             raise TimeoutError(f"wait timed out after {timeout} seconds")
 
-        await asyncio.sleep(interval)
+        sleep_for = interval if timeout is None else min(interval, timeout - (time.time() - start_time))
+        await asyncio.sleep(max(0, sleep_for))
         print("...")
 
         job = await async_get_job(cohere, awaitable)
