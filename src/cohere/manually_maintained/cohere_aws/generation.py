@@ -94,14 +94,25 @@ class StreamingGenerations(CohereObject):
         return None
 
     def __iter__(self) -> Generator[StreamingText, None, None]:
+        decoder = json.JSONDecoder()
         for payload in self.stream:
             self.bytes.extend(payload[self.payload_key][self.bytes_key])
+            # Decode incrementally: a chunk boundary may split a multibyte UTF-8
+            # character, in which case we wait for more data.
             try:
-                item = self._make_response_item(json.loads(self.bytes))
-            except json.decoder.JSONDecodeError:
-                # payload contained only a partion JSON object
+                text = self.bytes.decode("utf-8")
+            except UnicodeDecodeError:
                 continue
-
-            self.bytes = bytearray()
-            if item is not None:
-                yield item
+            # Consume all complete JSON objects in the buffer; keep any partial
+            # tail for the next chunk so two objects in one chunk are not lost.
+            remainder = text.lstrip()
+            while remainder:
+                try:
+                    obj, end_idx = decoder.raw_decode(remainder)
+                except json.JSONDecodeError:
+                    break  # partial JSON — wait for more data
+                item = self._make_response_item(obj)
+                if item is not None:
+                    yield item
+                remainder = remainder[end_idx:].lstrip()
+            self.bytes = bytearray(remainder.encode("utf-8"))
