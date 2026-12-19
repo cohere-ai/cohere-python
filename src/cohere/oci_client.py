@@ -328,7 +328,8 @@ def _remove_inherited_session_auth(
 
 def _usage_from_oci(usage_data: typing.Optional[typing.Dict[str, typing.Any]]) -> typing.Dict[str, typing.Any]:
     usage_data = usage_data or {}
-    input_tokens = usage_data.get("inputTokens", 0)
+    # OCI's Usage object names the prompt count `promptTokens`; `inputTokens` is kept as a fallback.
+    input_tokens = usage_data.get("promptTokens", usage_data.get("inputTokens", 0))
     output_tokens = usage_data.get("completionTokens", usage_data.get("outputTokens", 0))
 
     return {
