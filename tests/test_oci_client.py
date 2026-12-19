@@ -1222,6 +1222,18 @@ region=us-chicago-1
         self.assertNotIn("FLOAT", result["embeddings"])
         self.assertEqual(result["meta"]["tokens"]["output_tokens"], 7)
 
+    def test_usage_reads_oci_prompt_tokens(self):
+        """Test OCI's `promptTokens` usage field is reported as input tokens."""
+        from cohere.oci_client import transform_oci_response_to_cohere
+
+        result = transform_oci_response_to_cohere(
+            "chat",
+            {"chatResponse": {"text": "hi", "usage": {"promptTokens": 5, "completionTokens": 2, "totalTokens": 7}}},
+        )
+
+        self.assertEqual(result["meta"]["tokens"], {"input_tokens": 5, "output_tokens": 2})
+        self.assertEqual(result["meta"]["billed_units"], {"input_tokens": 5, "output_tokens": 2})
+
     def test_embed_response_includes_response_type_v1(self):
         """Test V1 embed response includes response_type=embeddings_floats for SDK union."""
         from cohere.oci_client import transform_oci_response_to_cohere
