@@ -1,10 +1,13 @@
-import typing
 import time
+import typing
+from functools import cached_property
 
 
 class CacheMixin:
-    # A simple in-memory cache with TTL (thread safe). This is used to cache tokenizers at the moment.
-    _cache: typing.Dict[str, typing.Tuple[typing.Optional[float], typing.Any]] = dict()
+    @cached_property
+    def _cache(self) -> typing.Dict[str, typing.Tuple[typing.Optional[float], typing.Any]]:
+        """Keep tokenizers per client since the same model name can resolve differently across deployments."""
+        return {}
 
     def _cache_get(self, key: str) -> typing.Any:
         val = self._cache.get(key)
