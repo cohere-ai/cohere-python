@@ -252,13 +252,14 @@ class TestEmbedV4Params(unittest.TestCase):
             self.assertEqual(result, by_type_embeddings)
 
 
-def _eventstream_frame(event_type: str, payload: bytes) -> bytes:
+def _eventstream_frame(event_type: str, payload: bytes, message_type: str = "event") -> bytes:
     """Encode a single AWS eventstream message (application/vnd.amazon.eventstream)."""
     import binascii
     import struct
 
     headers = b""
-    for name, value in ((":event-type", event_type), (":message-type", "event")):
+    type_header = ":event-type" if message_type == "event" else ":exception-type"
+    for name, value in ((type_header, event_type), (":message-type", message_type)):
         headers += struct.pack("B", len(name)) + name.encode() + b"\x07"
         headers += struct.pack(">H", len(value)) + value.encode()
     prelude = struct.pack(">II", 12 + len(headers) + len(payload) + 4, len(headers))
@@ -324,3 +325,17 @@ class TestStreamGenerator(unittest.TestCase):
         events = self._stream(body)
 
         self.assertEqual([e["text"] for e in events], ["héllo 世界"])
+
+    def test_sagemaker_exception_after_first_payload_raises(self) -> None:
+        # A service failure mid-stream must raise, not look like a normal end of stream.
+        from cohere.aws_client import stream_generator
+
+        for exception_type in ("ModelStreamError", "InternalStreamFailure"):
+            body = _eventstream_frame("PayloadPart", json.dumps(self.events[0]).encode() + b"\n") + _eventstream_frame(
+                exception_type, json.dumps({"Message": "model failed"}).encode(), message_type="exception"
+            )
+            stream = stream_generator(httpx.Response(200, content=body), "chat")
+
+            self.assertEqual(json.loads(next(stream))["event_type"], "stream-start")
+            with self.assertRaisesRegex(RuntimeError, f"{exception_type}: model failed"):
+                next(stream)

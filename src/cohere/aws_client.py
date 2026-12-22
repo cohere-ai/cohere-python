@@ -135,6 +135,18 @@ stream_response_mapping: typing.Dict[str, typing.Any] = {
 }
 
 
+def _stream_error_message(headers: typing.Dict[str, typing.Any], payload: bytes, message_type: str) -> str:
+    name = headers.get(":exception-type") or headers.get(":error-code") or message_type
+    detail = headers.get(":error-message")
+    if detail is None and payload:
+        try:
+            body = json.loads(payload)
+            detail = body.get("Message") or body.get("message") if isinstance(body, dict) else None
+        except ValueError:
+            detail = payload.decode("utf-8", errors="replace")
+    return f"{name}: {detail}" if detail else str(name)
+
+
 def stream_generator(response: httpx.Response, endpoint: str) -> typing.Iterator[bytes]:
     # Both services answer with an AWS event stream. Bedrock "chunk" events carry
     # {"bytes": "<base64 model output>"}, while SageMaker "PayloadPart" events carry
@@ -150,7 +162,13 @@ def stream_generator(response: httpx.Response, endpoint: str) -> typing.Iterator
     for chunk in response.iter_bytes():
         event_stream.add_data(chunk)
         for message in event_stream:
-            if message.headers.get(":message-type", "event") != "event":
+            message_type = message.headers.get(":message-type", "event")
+            if message_type in ("exception", "error"):
+                # The service failed mid-stream (e.g. SageMaker ModelStreamError).
+                # Raise instead of ending the iterator, which would look like a
+                # normal end of stream after partial output.
+                raise RuntimeError(_stream_error_message(message.headers, message.payload, message_type))
+            if message_type != "event":
                 continue
             if message.headers.get(":event-type") == "PayloadPart":
                 text = utf8.decode(message.payload)
