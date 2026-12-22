@@ -2,6 +2,7 @@ import asyncio
 import os
 import typing
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse, urlunparse
 from tokenizers import Tokenizer  # type: ignore
 import logging
 
@@ -122,11 +123,17 @@ def experimental_kwarg_decorator(func, deprecated_kwarg):
 
 
 def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
-    if base_url is not None:
-        if "cohere.com" in base_url or "cohere.ai" in base_url:
-            return base_url.replace("/v1", "")
-        return base_url
-    return None
+    if base_url is None:
+        return None
+    parsed = urlparse(base_url)
+    hostname = parsed.hostname or ""
+    if "cohere.com" in hostname or "cohere.ai" in hostname:
+        # Strip a trailing /v1 (or /v1/) path segment only; do not touch /v1beta or other paths.
+        path = parsed.path
+        if path.endswith(("/v1", "/v1/")):
+            path = path[:-3]  # "/v1" -> "", ".../v1/" -> ".../"
+        return urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, parsed.query, parsed.fragment))
+    return base_url
 
 
 class Client(BaseCohere, CacheMixin):
