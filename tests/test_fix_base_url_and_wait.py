@@ -32,6 +32,13 @@ class TestFixBaseUrl(unittest.TestCase):
             "https://api.cohere.ai",
         )
 
+    def test_v1_suffix_with_trailing_slash_stripped(self):
+        """https://api.cohere.com/v1/ was stripped to .../ by the old replace(); keep that."""
+        self.assertEqual(
+            fix_base_url("https://api.cohere.com/v1/"),
+            "https://api.cohere.com/",
+        )
+
     def test_non_cohere_url_unchanged(self):
         url = "https://my-proxy.example.com/v1"
         self.assertEqual(fix_base_url(url), url)

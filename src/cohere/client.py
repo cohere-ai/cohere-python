@@ -128,8 +128,10 @@ def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
     parsed = urlparse(base_url)
     hostname = parsed.hostname or ""
     if "cohere.com" in hostname or "cohere.ai" in hostname:
-        # Strip a trailing /v1 path segment only; do not touch /v1beta or other paths.
-        path = parsed.path[:-3] if parsed.path.endswith("/v1") else parsed.path
+        # Strip a trailing /v1 (or /v1/) path segment only; do not touch /v1beta or other paths.
+        path = parsed.path
+        if path.endswith(("/v1", "/v1/")):
+            path = path[:-3]  # "/v1" -> "", ".../v1/" -> ".../"
         return urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, parsed.query, parsed.fragment))
     return base_url
 
