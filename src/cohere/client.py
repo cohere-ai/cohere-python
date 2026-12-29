@@ -121,6 +121,19 @@ def experimental_kwarg_decorator(func, deprecated_kwarg):
     return wrap
 
 
+def _with_offline_tokenizer_warning(request_options: typing.Optional[RequestOptions]) -> RequestOptions:
+    """Return a copy of ``request_options`` carrying the offline-tokenizer warning header.
+
+    The caller's dict (and its ``additional_headers``) must not be mutated: a reused
+    options dict would otherwise leak the warning header into later, unrelated requests.
+    """
+    opts: RequestOptions = dict(request_options) if request_options else {}  # type: ignore[assignment]
+    headers = dict(opts.get("additional_headers") or {})
+    headers["sdk-api-warning-message"] = "offline_tokenizer_failed"
+    opts["additional_headers"] = headers
+    return opts
+
+
 def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
     if base_url is not None:
         if "cohere.com" in base_url or "cohere.ai" in base_url:
@@ -344,8 +357,7 @@ class Client(BaseCohere, CacheMixin):
                 return TokenizeResponse(tokens=tokens, token_strings=[])
             except Exception:
                 # Fallback to calling the API.
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_tokenizer_warning(opts)
         return super().tokenize(text=text, model=model, request_options=opts)
 
     def detokenize(
@@ -366,8 +378,7 @@ class Client(BaseCohere, CacheMixin):
                 return DetokenizeResponse(text=text)
             except Exception:
                 # Fallback to calling the API.
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_tokenizer_warning(opts)
 
         return super().detokenize(tokens=tokens, model=model, request_options=opts)
 
@@ -538,8 +549,7 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
                 tokens = await local_tokenizers.async_local_tokenize(self, model=model, text=text)
                 return TokenizeResponse(tokens=tokens, token_strings=[])
             except Exception:
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_tokenizer_warning(opts)
 
         return await super().tokenize(text=text, model=model, request_options=opts)
 
@@ -559,8 +569,7 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
                 text = await local_tokenizers.async_local_detokenize(self, model=model, tokens=tokens)
                 return DetokenizeResponse(text=text)
             except Exception:
-                opts["additional_headers"] = opts.get("additional_headers", {})
-                opts["additional_headers"]["sdk-api-warning-message"] = "offline_tokenizer_failed"
+                opts = _with_offline_tokenizer_warning(opts)
 
         return await super().detokenize(tokens=tokens, model=model, request_options=opts)
 
