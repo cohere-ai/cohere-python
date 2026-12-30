@@ -1015,6 +1015,8 @@ def transform_oci_stream_wrapper(
     emitted_content_end = False
     current_content_type: typing.Optional[str] = None
     current_content_index = 0
+    next_tool_call_index = 0
+    received_finish_reason = False
     final_finish_reason = "COMPLETE"
     final_usage: typing.Optional[typing.Dict[str, typing.Any]] = None
     full_v1_text = ""
@@ -1038,10 +1040,15 @@ def transform_oci_stream_wrapper(
 
     def _transform_v2_event(oci_event: typing.Dict[str, typing.Any]) -> typing.Iterator[bytes]:
         nonlocal emitted_start, emitted_content_end, current_content_type, current_content_index
-        nonlocal final_finish_reason, final_usage
+        nonlocal next_tool_call_index, received_finish_reason, final_finish_reason, final_usage
 
         event_content_type = _current_content_type(oci_event)
-        open_type = event_content_type or "text"
+        transformed_events = typing.cast(
+            typing.List[typing.Dict[str, typing.Any]], transform_stream_event(endpoint, oci_event, is_v2=True)
+        )
+        has_only_tool_calls = bool(transformed_events) and all(
+            e["type"].startswith("tool-call-") for e in transformed_events
+        )
 
         if not emitted_start:
             yield _emit_v2_event(
@@ -1051,41 +1058,74 @@ def transform_oci_stream_wrapper(
                     "delta": {"message": {"role": "assistant"}},
                 }
             )
-            yield _emit_v2_event(
-                {
-                    "type": "content-start",
-                    "index": current_content_index,
-                    "delta": {"message": {"content": {"type": open_type}}},
-                }
-            )
             emitted_start = True
-            current_content_type = open_type
-        elif event_content_type is not None and current_content_type != event_content_type:
-            yield _emit_v2_event({"type": "content-end", "index": current_content_index})
-            current_content_index += 1
-            yield _emit_v2_event(
-                {
-                    "type": "content-start",
-                    "index": current_content_index,
-                    "delta": {"message": {"content": {"type": event_content_type}}},
-                }
-            )
-            current_content_type = event_content_type
-            emitted_content_end = False
-
-        for cohere_event in typing.cast(
-            typing.List[typing.Dict[str, typing.Any]], transform_stream_event(endpoint, oci_event, is_v2=True)
-        ):
-            if "index" in cohere_event:
-                cohere_event = {**cohere_event, "index": current_content_index}
-            if cohere_event["type"] == "content-end":
+            if not has_only_tool_calls:
+                open_type = event_content_type or "text"
+                yield _emit_v2_event(
+                    {
+                        "type": "content-start",
+                        "index": current_content_index,
+                        "delta": {"message": {"content": {"type": open_type}}},
+                    }
+                )
+                current_content_type = open_type
+                emitted_content_end = False
+            else:
                 emitted_content_end = True
+
+        tool_call_index_map: typing.Dict[int, int] = {}
+
+        for cohere_event in transformed_events:
+            ev_type = cohere_event["type"]
+            if ev_type == "content-delta":
+                delta_content = cohere_event.get("delta", {}).get("message", {}).get("content", {})
+                part_type = "thinking" if "thinking" in delta_content else "text"
+                if current_content_type is None:
+                    yield _emit_v2_event(
+                        {
+                            "type": "content-start",
+                            "index": current_content_index,
+                            "delta": {"message": {"content": {"type": part_type}}},
+                        }
+                    )
+                    current_content_type = part_type
+                    emitted_content_end = False
+                elif current_content_type != part_type:
+                    if not emitted_content_end:
+                        yield _emit_v2_event({"type": "content-end", "index": current_content_index})
+                    current_content_index += 1
+                    yield _emit_v2_event(
+                        {
+                            "type": "content-start",
+                            "index": current_content_index,
+                            "delta": {"message": {"content": {"type": part_type}}},
+                        }
+                    )
+                    current_content_type = part_type
+                    emitted_content_end = False
+                cohere_event = {**cohere_event, "index": current_content_index}
+            elif ev_type == "content-end":
+                received_finish_reason = True
                 final_finish_reason = oci_event.get("finishReason", final_finish_reason)
                 final_usage = _usage_from_oci(oci_event.get("usage"))
+                if emitted_content_end:
+                    continue
+                emitted_content_end = True
+                cohere_event = {**cohere_event, "index": current_content_index}
+            elif ev_type.startswith("tool-call-"):
+                # Close any open content block before emitting tool-call events.
+                if not emitted_content_end:
+                    yield _emit_v2_event({"type": "content-end", "index": current_content_index})
+                    emitted_content_end = True
+                local_idx = int(cohere_event.get("index", 0))
+                if local_idx not in tool_call_index_map:
+                    tool_call_index_map[local_idx] = next_tool_call_index
+                    next_tool_call_index += 1
+                cohere_event = {**cohere_event, "index": tool_call_index_map[local_idx]}
             yield _emit_v2_event(cohere_event)
 
     def _transform_v1_event(oci_event: typing.Dict[str, typing.Any]) -> typing.Iterator[bytes]:
-        nonlocal emitted_start, full_v1_text, final_v1_finish_reason
+        nonlocal emitted_start, full_v1_text, final_v1_finish_reason, received_finish_reason
         if not emitted_start:
             yield _emit_v1_event({
                 "event_type": "stream-start",
@@ -1098,34 +1138,37 @@ def transform_oci_stream_wrapper(
             if event.get("event_type") == "text-generation" and event.get("text"):
                 full_v1_text += typing.cast(str, event["text"])
             if "finishReason" in oci_event:
+                received_finish_reason = True
                 final_v1_finish_reason = oci_event.get("finishReason", final_v1_finish_reason)
             yield _emit_v1_event(event)
 
     stream_finished = False
 
-    def _emit_closing_events() -> typing.Iterator[bytes]:
+    def _emit_closing_events(*, premature_eof: bool = False) -> typing.Iterator[bytes]:
         """Emit the final closing events for the stream."""
         if is_v2:
             if emitted_start:
                 if not emitted_content_end:
                     yield _emit_v2_event({"type": "content-end", "index": current_content_index})
+                finish_reason = "ERROR" if (premature_eof and not received_finish_reason) else final_finish_reason
                 message_end_event: typing.Dict[str, typing.Any] = {
                     "type": "message-end",
                     "id": generation_id,
-                    "delta": {"finish_reason": final_finish_reason},
+                    "delta": {"finish_reason": finish_reason},
                 }
                 if final_usage:
                     message_end_event["delta"]["usage"] = final_usage
                 yield _emit_v2_event(message_end_event)
         else:
+            finish_reason = "ERROR" if (premature_eof and not received_finish_reason) else final_v1_finish_reason
             yield _emit_v1_event(
                 {
                     "event_type": "stream-end",
-                    "finish_reason": final_v1_finish_reason,
+                    "finish_reason": finish_reason,
                     "response": {
                         "text": full_v1_text,
                         "generation_id": generation_id,
-                        "finish_reason": final_v1_finish_reason,
+                        "finish_reason": finish_reason,
                     },
                 }
             )
@@ -1178,9 +1221,9 @@ def transform_oci_stream_wrapper(
         for event_bytes in _process_line(line):
             yield event_bytes
 
-    # If the stream ended without [DONE] or finishReason after emitting events, close it cleanly.
+    # If the stream ended without [DONE] or finishReason after emitting events, close it with ERROR.
     if not stream_finished and emitted_start:
-        for event_bytes in _emit_closing_events():
+        for event_bytes in _emit_closing_events(premature_eof=True):
             yield event_bytes
         stream_finished = True
 
@@ -1239,18 +1282,29 @@ def transform_stream_event(
                 for idx, tc in enumerate(message["toolCalls"]):
                     if not isinstance(tc, dict):
                         continue
-                    tc_payload = {
+                    raw_fn = tc.get("function")
+                    fn: typing.Dict[str, typing.Any] = raw_fn if isinstance(raw_fn, dict) else {}
+                    arguments = fn.get("arguments", "")
+                    tc_start_payload = {
                         "id": tc.get("id") or str(uuid.uuid4()),
                         "type": str(tc.get("type", "function")).lower(),
-                        "function": tc.get("function", {}),
+                        "function": {"name": fn.get("name", ""), "arguments": ""},
                     }
                     events.append(
                         {
                             "type": "tool-call-start",
                             "index": idx,
-                            "delta": {"message": {"tool_calls": tc_payload}},
+                            "delta": {"message": {"tool_calls": tc_start_payload}},
                         }
                     )
+                    if arguments:
+                        events.append(
+                            {
+                                "type": "tool-call-delta",
+                                "index": idx,
+                                "delta": {"message": {"tool_calls": {"function": {"arguments": arguments}}}},
+                            }
+                        )
                     events.append({"type": "tool-call-end", "index": idx})
 
             if "finishReason" in oci_event:

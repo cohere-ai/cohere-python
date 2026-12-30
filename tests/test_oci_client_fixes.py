@@ -10,7 +10,6 @@ from cohere.oci_client import (
     map_request_to_oci,
     transform_oci_response_to_cohere,
     transform_oci_stream_wrapper,
-    transform_stream_event,
 )
 
 
@@ -42,37 +41,73 @@ def test_v1_embed_plain_float_list_stays_embeddings_floats() -> None:
     assert result["embeddings"] == [[0.1, 0.2]]
 
 
-def test_v2_stream_emits_closing_events_on_premature_eof() -> None:
+def test_v2_stream_emits_error_closing_events_on_premature_eof() -> None:
     chunk = b'data: {"message": {"content": [{"type": "TEXT", "text": "hello"}]}}\n\n'
     out = b"".join(transform_oci_stream_wrapper(iter([chunk]), "chat", is_v2=True)).decode("utf-8")
     events = [json.loads(line[6:]) for line in out.splitlines() if line.startswith("data: ")]
     event_types = [e["type"] for e in events]
 
     assert event_types == ["message-start", "content-start", "content-delta", "content-end", "message-end"]
+    assert events[-1]["delta"]["finish_reason"] == "ERROR"
 
 
-def test_v2_stream_transforms_tool_calls_and_multiple_content_items() -> None:
-    oci_event = {
-        "message": {
-            "content": [
-                {"type": "TEXT", "text": "Part 1"},
-                {"type": "TEXT", "text": "Part 2"},
-            ],
-            "toolCalls": [
-                {
-                    "id": "call-1",
-                    "type": "FUNCTION",
-                    "function": {"name": "get_weather", "arguments": '{"city": "NYC"}'},
-                }
-            ],
-        }
-    }
-    events = transform_stream_event("chat", oci_event, is_v2=True)
-    assert isinstance(events, list)
+def test_v2_stream_transforms_parallel_tool_calls_with_deltas_and_closes_content_first() -> None:
+    chunks = [
+        b'data: {"message": {"content": [{"type": "TEXT", "text": "Checking..."}]}}\n\n',
+        (
+            b'data: {"message": {"toolCalls": ['
+            b'{"id": "c1", "type": "FUNCTION", "function": {"name": "fn1", "arguments": "{\\"a\\":1}"}},'
+            b'{"id": "c2", "type": "FUNCTION", "function": {"name": "fn2", "arguments": "{\\"b\\":2}"}}'
+            b']}, "finishReason": "COMPLETE"}\n\n'
+        ),
+    ]
+    out = b"".join(transform_oci_stream_wrapper(iter(chunks), "chat", is_v2=True)).decode("utf-8")
+    events = [json.loads(line[6:]) for line in out.splitlines() if line.startswith("data: ")]
     types = [e["type"] for e in events]
-    assert types == ["content-delta", "content-delta", "tool-call-start", "tool-call-end"]
-    assert events[2]["delta"]["message"]["tool_calls"]["type"] == "function"
-    assert events[2]["delta"]["message"]["tool_calls"]["function"]["name"] == "get_weather"
+
+    assert types == [
+        "message-start",
+        "content-start",
+        "content-delta",
+        "content-end",
+        "tool-call-start",
+        "tool-call-delta",
+        "tool-call-end",
+        "tool-call-start",
+        "tool-call-delta",
+        "tool-call-end",
+        "message-end",
+    ]
+    # Parallel tool calls keep distinct indices (0 and 1)
+    assert events[4]["index"] == 0
+    assert events[5]["index"] == 0
+    assert events[5]["delta"]["message"]["tool_calls"]["function"]["arguments"] == '{"a":1}'
+    assert events[7]["index"] == 1
+    assert events[8]["index"] == 1
+    assert events[8]["delta"]["message"]["tool_calls"]["function"]["arguments"] == '{"b":2}'
+
+
+def test_v2_stream_mixed_thinking_and_text_in_single_event_uses_distinct_blocks() -> None:
+    chunk = (
+        b'data: {"message": {"content": ['
+        b'{"type": "THINKING", "thinking": "hmm"},'
+        b'{"type": "TEXT", "text": "answer"}'
+        b']}, "finishReason": "COMPLETE"}\n\n'
+    )
+    out = b"".join(transform_oci_stream_wrapper(iter([chunk]), "chat", is_v2=True)).decode("utf-8")
+    events = [json.loads(line[6:]) for line in out.splitlines() if line.startswith("data: ")]
+    types_and_idx = [(e["type"], e.get("index")) for e in events]
+
+    assert types_and_idx == [
+        ("message-start", None),
+        ("content-start", 0),
+        ("content-delta", 0),
+        ("content-end", 0),
+        ("content-start", 1),
+        ("content-delta", 1),
+        ("content-end", 1),
+        ("message-end", None),
+    ]
 
 
 def test_refreshing_security_token_signer_caches_by_stat_and_is_thread_safe() -> None:
