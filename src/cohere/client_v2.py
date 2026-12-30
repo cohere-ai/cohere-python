@@ -6,9 +6,10 @@ import httpx
 from .client import AsyncClient, Client
 from .config import embed_stream_batch_size
 from .core import RequestOptions
+from .core.logging import LogConfig, Logger
 from .environment import ClientEnvironment
 from .manually_maintained.streaming_embed import StreamedEmbedding, extract_embeddings_from_response
-from .types import EmbedInput, EmbedInputType, EmbeddingType
+from .types import EmbeddingType, EmbedInput, EmbedInputType
 from .v2.client import OMIT, AsyncRawV2Client, AsyncV2Client, RawV2Client, V2Client
 from .v2.types import V2EmbedRequestTruncate
 
@@ -34,6 +35,8 @@ class _CombinedRawClient:
 
 
 class ClientV2(V2Client, Client):  # type: ignore
+    _experimental_response_format_kwarg: str = "response_format.json_schema"
+
     def __init__(
         self,
         api_key: typing.Optional[typing.Union[str,
@@ -42,9 +45,14 @@ class ClientV2(V2Client, Client):  # type: ignore
         base_url: typing.Optional[str] = os.getenv("CO_API_URL"),
         environment: ClientEnvironment = ClientEnvironment.PRODUCTION,
         client_name: typing.Optional[str] = None,
+        headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
+        stream_reconnection_enabled: typing.Optional[bool] = None,
+        max_stream_reconnection_attempts: typing.Optional[int] = None,
+        follow_redirects: typing.Optional[bool] = True,
         httpx_client: typing.Optional[httpx.Client] = None,
+        logging: typing.Optional[typing.Union[LogConfig, Logger]] = None,
         thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
         log_warning_experimental_features: bool = True,
     ):
@@ -54,9 +62,14 @@ class ClientV2(V2Client, Client):  # type: ignore
             base_url=base_url,
             environment=environment,
             client_name=client_name,
+            headers=headers,
             timeout=timeout,
             max_retries=max_retries,
+            stream_reconnection_enabled=stream_reconnection_enabled,
+            max_stream_reconnection_attempts=max_stream_reconnection_attempts,
+            follow_redirects=follow_redirects,
             httpx_client=httpx_client,
+            logging=logging,
             thread_pool_executor=thread_pool_executor,
             log_warning_experimental_features=log_warning_experimental_features,
         )
@@ -139,6 +152,8 @@ class ClientV2(V2Client, Client):  # type: ignore
 
 
 class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
+    _experimental_response_format_kwarg: str = "response_format.json_schema"
+
     def __init__(
         self,
         api_key: typing.Optional[typing.Union[str,
@@ -147,9 +162,15 @@ class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
         base_url: typing.Optional[str] = os.getenv("CO_API_URL"),
         environment: ClientEnvironment = ClientEnvironment.PRODUCTION,
         client_name: typing.Optional[str] = None,
+        headers: typing.Optional[typing.Dict[str, str]] = None,
+        async_token: typing.Optional[typing.Callable[[], typing.Awaitable[str]]] = None,
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
+        stream_reconnection_enabled: typing.Optional[bool] = None,
+        max_stream_reconnection_attempts: typing.Optional[int] = None,
+        follow_redirects: typing.Optional[bool] = True,
         httpx_client: typing.Optional[httpx.AsyncClient] = None,
+        logging: typing.Optional[typing.Union[LogConfig, Logger]] = None,
         thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
         log_warning_experimental_features: bool = True,
     ):
@@ -159,9 +180,15 @@ class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
             base_url=base_url,
             environment=environment,
             client_name=client_name,
+            headers=headers,
+            async_token=async_token,
             timeout=timeout,
             max_retries=max_retries,
+            stream_reconnection_enabled=stream_reconnection_enabled,
+            max_stream_reconnection_attempts=max_stream_reconnection_attempts,
+            follow_redirects=follow_redirects,
             httpx_client=httpx_client,
+            logging=logging,
             thread_pool_executor=thread_pool_executor,
             log_warning_experimental_features=log_warning_experimental_features,
         )

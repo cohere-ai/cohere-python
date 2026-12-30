@@ -1,24 +1,25 @@
 import asyncio
+import functools
+import logging
 import os
 import typing
 from concurrent.futures import ThreadPoolExecutor
-from tokenizers import Tokenizer  # type: ignore
-import logging
 
 import httpx
+from . import EmbeddingType, EmbedInputType, EmbedRequestTruncate, EmbedResponse
+from .base_client import OMIT, AsyncBaseCohere, BaseCohere
+from .config import embed_batch_size, embed_stream_batch_size
+from .core import RequestOptions
+from .core.logging import LogConfig, Logger
+from .environment import ClientEnvironment
+from .manually_maintained import tokenizers as local_tokenizers
+from .manually_maintained.cache import CacheMixin
+from .overrides import run_overrides
+from .utils import AsyncSdkUtils, SyncSdkUtils, async_wait, merge_embed_responses, wait
+from tokenizers import Tokenizer  # type: ignore
 
 from cohere.types.detokenize_response import DetokenizeResponse
 from cohere.types.tokenize_response import TokenizeResponse
-
-from . import EmbedResponse, EmbedInputType, EmbeddingType, EmbedRequestTruncate
-from .base_client import BaseCohere, AsyncBaseCohere, OMIT
-from .config import embed_batch_size, embed_stream_batch_size
-from .core import RequestOptions
-from .environment import ClientEnvironment
-from .manually_maintained.cache import CacheMixin
-from .manually_maintained import tokenizers as local_tokenizers
-from .overrides import run_overrides
-from .utils import wait, async_wait, merge_embed_responses, SyncSdkUtils, AsyncSdkUtils
 
 logger = logging.getLogger(__name__)
 run_overrides()
@@ -30,22 +31,21 @@ Never = typing.NoReturn
 def validate_args(obj: typing.Any, method_name: str, check_fn: typing.Callable[[typing.Any], typing.Any]) -> None:
     method = getattr(obj, method_name)
 
-    def _wrapped(*args: typing.Any, **kwargs: typing.Any) -> typing.Any:
-        check_fn(*args, **kwargs)
-        return method(*args, **kwargs)
-
-    async def _async_wrapped(*args: typing.Any, **kwargs: typing.Any) -> typing.Any:
-        # The `return await` looks redundant, but it's necessary to ensure that the return type is correct.
-        check_fn(*args, **kwargs)
-        return await method(*args, **kwargs)
-
-    wrapped = _wrapped
     if asyncio.iscoroutinefunction(method):
-        wrapped = _async_wrapped
+        @functools.wraps(method)
+        async def _async_wrapped(*args: typing.Any, **kwargs: typing.Any) -> typing.Any:
+            # The `return await` looks redundant, but it's necessary to ensure that the return type is correct.
+            check_fn(*args, **kwargs)
+            return await method(*args, **kwargs)
 
-    wrapped.__name__ = method.__name__
-    wrapped.__doc__ = method.__doc__
-    setattr(obj, method_name, wrapped)
+        setattr(obj, method_name, _async_wrapped)
+    else:
+        @functools.wraps(method)
+        def _wrapped(*args: typing.Any, **kwargs: typing.Any) -> typing.Any:
+            check_fn(*args, **kwargs)
+            return method(*args, **kwargs)
+
+        setattr(obj, method_name, _wrapped)
 
 
 def throw_if_stream_is_true(*args, **kwargs) -> None:
@@ -95,6 +95,19 @@ def experimental_kwarg_decorator(func, deprecated_kwarg):
             return False
         return check_kwarg(rest, kwargs[key]) if rest else True
 
+    if asyncio.iscoroutinefunction(func):
+        @functools.wraps(func)
+        async def _async_wrapped(*args, **kwargs):
+            if check_kwarg(deprecated_kwarg, kwargs):
+                logger.warning(
+                    f"The `{deprecated_kwarg}` parameter is an experimental feature and may change in future releases.\n"
+                    "To suppress this warning, set `log_warning_experimental_features=False` when initializing the client."
+                )
+            return await func(*args, **kwargs)
+
+        return _async_wrapped
+
+    @functools.wraps(func)
     def _wrapped(*args, **kwargs):
         if check_kwarg(deprecated_kwarg, kwargs):
             logger.warning(
@@ -103,22 +116,7 @@ def experimental_kwarg_decorator(func, deprecated_kwarg):
             )
         return func(*args, **kwargs)
 
-    async def _async_wrapped(*args, **kwargs):
-        if check_kwarg(deprecated_kwarg, kwargs):
-            logger.warning(
-                f"The `{deprecated_kwarg}` parameter is an experimental feature and may change in future releases.\n"
-                "To suppress this warning, set `log_warning_experimental_features=False` when initializing the client."
-            )
-        return await func(*args, **kwargs)
-
-    wrap = _wrapped
-    if asyncio.iscoroutinefunction(func):
-        wrap = _async_wrapped
-
-    wrap.__name__ = func.__name__
-    wrap.__doc__ = func.__doc__
-
-    return wrap
+    return _wrapped
 
 
 def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
@@ -131,6 +129,7 @@ def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
 
 class Client(BaseCohere, CacheMixin):
     _executor: ThreadPoolExecutor
+    _experimental_response_format_kwarg: str = "response_format.schema"
 
     def __init__(
         self,
@@ -139,9 +138,14 @@ class Client(BaseCohere, CacheMixin):
         base_url: typing.Optional[str] = os.getenv("CO_API_URL"),
         environment: ClientEnvironment = ClientEnvironment.PRODUCTION,
         client_name: typing.Optional[str] = None,
+        headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
+        stream_reconnection_enabled: typing.Optional[bool] = None,
+        max_stream_reconnection_attempts: typing.Optional[int] = None,
+        follow_redirects: typing.Optional[bool] = True,
         httpx_client: typing.Optional[httpx.Client] = None,
+        logging: typing.Optional[typing.Union[LogConfig, Logger]] = None,
         thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
         log_warning_experimental_features: bool = True,
     ):
@@ -158,15 +162,20 @@ class Client(BaseCohere, CacheMixin):
             environment=environment,
             client_name=client_name,
             token=api_key,
+            headers=headers,
             timeout=timeout,
             max_retries=max_retries,
+            stream_reconnection_enabled=stream_reconnection_enabled,
+            max_stream_reconnection_attempts=max_stream_reconnection_attempts,
+            follow_redirects=follow_redirects,
             httpx_client=httpx_client,
+            logging=logging,
         )
 
         validate_args(self, "chat", throw_if_stream_is_true)
         if log_warning_experimental_features:
-            self.chat = experimental_kwarg_decorator(self.chat, "response_format.schema")  # type: ignore
-            self.chat_stream = experimental_kwarg_decorator(self.chat_stream, "response_format.schema")  # type: ignore
+            self.chat = experimental_kwarg_decorator(self.chat, self._experimental_response_format_kwarg)  # type: ignore
+            self.chat_stream = experimental_kwarg_decorator(self.chat_stream, self._experimental_response_format_kwarg)  # type: ignore
 
     utils = SyncSdkUtils()
 
@@ -380,6 +389,7 @@ class Client(BaseCohere, CacheMixin):
 
 class AsyncClient(AsyncBaseCohere, CacheMixin):
     _executor: ThreadPoolExecutor
+    _experimental_response_format_kwarg: str = "response_format.schema"
 
     def __init__(
         self,
@@ -388,9 +398,15 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
         base_url: typing.Optional[str] = os.getenv("CO_API_URL"),
         environment: ClientEnvironment = ClientEnvironment.PRODUCTION,
         client_name: typing.Optional[str] = None,
+        headers: typing.Optional[typing.Dict[str, str]] = None,
+        async_token: typing.Optional[typing.Callable[[], typing.Awaitable[str]]] = None,
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
+        stream_reconnection_enabled: typing.Optional[bool] = None,
+        max_stream_reconnection_attempts: typing.Optional[int] = None,
+        follow_redirects: typing.Optional[bool] = True,
         httpx_client: typing.Optional[httpx.AsyncClient] = None,
+        logging: typing.Optional[typing.Union[LogConfig, Logger]] = None,
         thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
         log_warning_experimental_features: bool = True,
     ):
@@ -407,15 +423,21 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
             environment=environment,
             client_name=client_name,
             token=api_key,
+            headers=headers,
+            async_token=async_token,
             timeout=timeout,
             max_retries=max_retries,
+            stream_reconnection_enabled=stream_reconnection_enabled,
+            max_stream_reconnection_attempts=max_stream_reconnection_attempts,
+            follow_redirects=follow_redirects,
             httpx_client=httpx_client,
+            logging=logging,
         )
 
         validate_args(self, "chat", throw_if_stream_is_true)
         if log_warning_experimental_features:
-            self.chat = experimental_kwarg_decorator(self.chat, "response_format.schema")  # type: ignore
-            self.chat_stream = experimental_kwarg_decorator(self.chat_stream, "response_format.schema")  # type: ignore
+            self.chat = experimental_kwarg_decorator(self.chat, self._experimental_response_format_kwarg)  # type: ignore
+            self.chat_stream = experimental_kwarg_decorator(self.chat_stream, self._experimental_response_format_kwarg)  # type: ignore
 
     utils = AsyncSdkUtils()
 
