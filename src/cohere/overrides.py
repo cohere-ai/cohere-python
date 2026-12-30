@@ -53,15 +53,37 @@ def make_tool_call_v2_id_optional(cls):
     if getattr(cls, "_optional_id_patched", False):
         return cls
 
-    # In Pydantic v2, setting default_factory on the field and rebuilding makes
-    # __init__, model_validate(), and nested validation all inject a default UUID.
-    if IS_PYDANTIC_V2 and hasattr(cls, "model_fields") and "id" in cls.model_fields:
-        from pydantic_core import PydanticUndefined
+    # In Pydantic v2, attach a before-validator that injects a default UUID into input dicts
+    # so `id` is present in `model_fields_set` (preserved by exclude_unset=True) and works across
+    # __init__, model_validate(), and nested parent models after rebuilding them.
+    if IS_PYDANTIC_V2 and hasattr(cls, "__pydantic_decorators__"):
+        from pydantic._internal._decorators import Decorator, ModelValidatorDecoratorInfo
 
-        id_field = cls.model_fields["id"]
-        id_field.default = PydanticUndefined
-        id_field.default_factory = lambda: str(uuid.uuid4())
+        def _inject_default_id(_cls: typing.Any, data: typing.Any) -> typing.Any:
+            if isinstance(data, dict) and "id" not in data:
+                return {**data, "id": str(uuid.uuid4())}
+            return data
+
+        cls._inject_default_id = classmethod(_inject_default_id)
+        cls.__pydantic_decorators__.model_validators["_inject_default_id"] = Decorator.build(
+            cls,
+            cls_var_name="_inject_default_id",
+            shim=None,
+            info=ModelValidatorDecoratorInfo(mode="before"),
+        )
         cls.model_rebuild(force=True)
+
+        # Rebuild parent models that embed ToolCallV2 so their nested validators pick up the updated schema.
+        from . import (
+            AssistantChatMessageV2,
+            AssistantMessage,
+            AssistantMessageResponse,
+            V2ChatResponse,
+        )
+
+        for parent_cls in (AssistantMessage, AssistantChatMessageV2, AssistantMessageResponse, V2ChatResponse):
+            if hasattr(parent_cls, "model_rebuild"):
+                parent_cls.model_rebuild(force=True)
     else:
         # Store the original __init__ method
         original_init = cls.__init__
