@@ -9,9 +9,9 @@ import uuid
 
 import httpx
 import requests
+from .aws_client import Streamer
 from .client import Client, ClientEnvironment
 from .client_v2 import ClientV2
-from .aws_client import Streamer
 from .manually_maintained.lazy_oci_deps import lazy_oci
 from httpx import URL, ByteStream
 
@@ -66,6 +66,7 @@ class OciClient(Client):
         oci_region: typing.Optional[str] = None,
         oci_compartment_id: str,
         timeout: typing.Optional[float] = None,
+        max_retries: typing.Optional[int] = None,
     ):
         oci_config = _load_oci_config(
             auth_type=auth_type,
@@ -89,6 +90,7 @@ class OciClient(Client):
             environment=ClientEnvironment.PRODUCTION,
             client_name="n/a",
             timeout=timeout,
+            max_retries=max_retries,
             api_key="n/a",
             httpx_client=httpx.Client(
                 event_hooks=get_event_hooks(
@@ -185,6 +187,7 @@ class OciClientV2(ClientV2):
         oci_compartment_id: str,
         # Standard parameters
         timeout: typing.Optional[float] = None,
+        max_retries: typing.Optional[int] = None,
     ):
         # Load OCI config based on auth_type
         oci_config = _load_oci_config(
@@ -211,6 +214,7 @@ class OciClientV2(ClientV2):
             environment=ClientEnvironment.PRODUCTION,
             client_name="n/a",
             timeout=timeout,
+            max_retries=max_retries,
             api_key="n/a",
             httpx_client=httpx.Client(
                 event_hooks=get_event_hooks(

@@ -4,15 +4,23 @@ import re
 import typing
 
 import httpx
-from httpx import URL, SyncByteStream, ByteStream
-
-from . import GenerateStreamedResponse, Generation, \
-    NonStreamedChatResponse, EmbedResponse, StreamedChatResponse, RerankResponse, ApiMeta, ApiMetaTokens, \
-    ApiMetaBilledUnits
+from . import (
+    ApiMeta,
+    ApiMetaBilledUnits,
+    ApiMetaTokens,
+    EmbedResponse,
+    GenerateStreamedResponse,
+    Generation,
+    NonStreamedChatResponse,
+    RerankResponse,
+    StreamedChatResponse,
+)
 from .client import Client, ClientEnvironment
+from .client_v2 import ClientV2
 from .core import construct_type
 from .manually_maintained.lazy_aws_deps import lazy_boto3, lazy_botocore
-from .client_v2 import ClientV2
+from httpx import URL, ByteStream, SyncByteStream
+
 
 class AwsClient(Client):
     def __init__(
@@ -23,6 +31,7 @@ class AwsClient(Client):
             aws_session_token: typing.Optional[str] = None,
             aws_region: typing.Optional[str] = None,
             timeout: typing.Optional[float] = None,
+            max_retries: typing.Optional[int] = None,
             service: typing.Union[typing.Literal["bedrock"], typing.Literal["sagemaker"]],
     ):
         Client.__init__(
@@ -31,6 +40,7 @@ class AwsClient(Client):
             environment=ClientEnvironment.PRODUCTION,
             client_name="n/a",
             timeout=timeout,
+            max_retries=max_retries,
             api_key="n/a",
             httpx_client=httpx.Client(
                 event_hooks=get_event_hooks(
@@ -54,6 +64,7 @@ class AwsClientV2(ClientV2):
             aws_session_token: typing.Optional[str] = None,
             aws_region: typing.Optional[str] = None,
             timeout: typing.Optional[float] = None,
+            max_retries: typing.Optional[int] = None,
             service: typing.Union[typing.Literal["bedrock"], typing.Literal["sagemaker"]],
     ):
         ClientV2.__init__(
@@ -62,6 +73,7 @@ class AwsClientV2(ClientV2):
             environment=ClientEnvironment.PRODUCTION,
             client_name="n/a",
             timeout=timeout,
+            max_retries=max_retries,
             api_key="n/a",
             httpx_client=httpx.Client(
                 event_hooks=get_event_hooks(
