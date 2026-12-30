@@ -4,15 +4,27 @@ import re
 import typing
 
 import httpx
-from httpx import URL, SyncByteStream, ByteStream
-
-from . import GenerateStreamedResponse, Generation, \
-    NonStreamedChatResponse, EmbedResponse, StreamedChatResponse, RerankResponse, ApiMeta, ApiMetaTokens, \
-    ApiMetaBilledUnits
+from . import (
+    ApiMeta,
+    ApiMetaBilledUnits,
+    ApiMetaTokens,
+    EmbedByTypeResponse,
+    EmbedResponse,
+    GenerateStreamedResponse,
+    Generation,
+    NonStreamedChatResponse,
+    RerankResponse,
+    StreamedChatResponse,
+    V2ChatResponse,
+    V2ChatStreamResponse,
+    V2RerankResponse,
+)
 from .client import Client, ClientEnvironment
+from .client_v2 import ClientV2
 from .core import construct_type
 from .manually_maintained.lazy_aws_deps import lazy_boto3, lazy_botocore
-from .client_v2 import ClientV2
+from httpx import URL, ByteStream, SyncByteStream
+
 
 class AwsClient(Client):
     def __init__(
@@ -39,6 +51,7 @@ class AwsClient(Client):
                     aws_secret_key=aws_secret_key,
                     aws_session_token=aws_session_token,
                     aws_region=aws_region,
+                    is_v2=False,
                 ),
                 timeout=timeout,
             ),
@@ -70,6 +83,7 @@ class AwsClientV2(ClientV2):
                     aws_secret_key=aws_secret_key,
                     aws_session_token=aws_session_token,
                     aws_region=aws_region,
+                    is_v2=True,
                 ),
                 timeout=timeout,
             ),
@@ -85,6 +99,7 @@ def get_event_hooks(
         aws_secret_key: typing.Optional[str] = None,
         aws_session_token: typing.Optional[str] = None,
         aws_region: typing.Optional[str] = None,
+        is_v2: bool = False,
 ) -> typing.Dict[str, typing.List[EventHook]]:
     return {
         "request": [
@@ -97,7 +112,7 @@ def get_event_hooks(
             ),
         ],
         "response": [
-            map_response_from_bedrock()
+            map_response_from_bedrock(is_v2=is_v2)
         ],
     }
 
@@ -126,7 +141,14 @@ response_mapping: typing.Dict[str, typing.Any] = {
     "chat": NonStreamedChatResponse,
     "embed": EmbedResponse,
     "generate": Generation,
-    "rerank": RerankResponse
+    "rerank": RerankResponse,
+}
+
+v2_response_mapping: typing.Dict[str, typing.Any] = {
+    "chat": V2ChatResponse,
+    "embed": EmbedByTypeResponse,
+    "generate": Generation,
+    "rerank": V2RerankResponse,
 }
 
 stream_response_mapping: typing.Dict[str, typing.Any] = {
@@ -134,9 +156,19 @@ stream_response_mapping: typing.Dict[str, typing.Any] = {
     "generate": GenerateStreamedResponse,
 }
 
+v2_stream_response_mapping: typing.Dict[str, typing.Any] = {
+    "chat": V2ChatStreamResponse,
+    "generate": GenerateStreamedResponse,
+}
 
-def stream_generator(response: httpx.Response, endpoint: str) -> typing.Iterator[bytes]:
+
+def stream_generator(
+    response: httpx.Response,
+    endpoint: str,
+    is_v2: bool = False,
+) -> typing.Iterator[bytes]:
     regex = r"{[^\}]*}"
+    mapping = v2_stream_response_mapping if is_v2 else stream_response_mapping
 
     for _text in response.iter_lines():
         match = re.search(regex, _text)
@@ -145,8 +177,17 @@ def stream_generator(response: httpx.Response, endpoint: str) -> typing.Iterator
             if "bytes" in obj:
                 base64_payload = base64.b64decode(obj["bytes"]).decode("utf-8")
                 streamed_obj = json.loads(base64_payload)
-                if "event_type" in streamed_obj:
-                    response_type = stream_response_mapping[endpoint]
+                if is_v2 and "type" in streamed_obj:
+                    response_type = mapping.get(endpoint)
+                    if response_type is None:
+                        raise ValueError(f"Unsupported AWS streaming endpoint '{endpoint}'")
+                    parsed = typing.cast(response_type,  # type: ignore
+                                         construct_type(type_=response_type, object_=streamed_obj))
+                    yield f"data: {json.dumps(parsed.dict())}\n\n".encode("utf-8")  # type: ignore
+                elif "event_type" in streamed_obj:
+                    response_type = mapping.get(endpoint)
+                    if response_type is None:
+                        raise ValueError(f"Unsupported AWS streaming endpoint '{endpoint}'")
                     parsed = typing.cast(response_type,  # type: ignore
                                          construct_type(type_=response_type, object_=streamed_obj))
                     yield (json.dumps(parsed.dict()) + "\n").encode("utf-8")  # type: ignore
@@ -161,21 +202,32 @@ def map_token_counts(response: httpx.Response) -> ApiMeta:
     )
 
 
-def map_response_from_bedrock():
+def map_response_from_bedrock(is_v2: bool = False):
     def _hook(
             response: httpx.Response,
     ) -> None:
-        stream = response.headers["content-type"] == "application/vnd.amazon.eventstream"
-        endpoint = response.request.extensions["endpoint"]
+        # Leave error responses untouched so the SDK raises ApiError with the upstream body.
+        if not (200 <= response.status_code < 300):
+            return
+
+        stream = response.headers.get("content-type", "") == "application/vnd.amazon.eventstream"
+        endpoint = response.request.extensions.get("endpoint", "")
         output: typing.Iterator[bytes]
 
         if stream:
-            output = stream_generator(httpx.Response(
-                stream=response.stream,
-                status_code=response.status_code,
-            ), endpoint)
+            output = stream_generator(
+                httpx.Response(
+                    stream=response.stream,
+                    status_code=response.status_code,
+                ),
+                endpoint,
+                is_v2=is_v2,
+            )
         else:
-            response_type = response_mapping[endpoint]
+            mapping = v2_response_mapping if is_v2 else response_mapping
+            response_type = mapping.get(endpoint)
+            if response_type is None:
+                raise ValueError(f"Unsupported AWS endpoint '{endpoint}'")
             response_obj = json.loads(response.read())
             response_obj["meta"] = map_token_counts(response).dict()
             cast_obj: typing.Any = typing.cast(response_type,  # type: ignore
@@ -187,7 +239,7 @@ def map_response_from_bedrock():
             output = iter([json.dumps(cast_obj.dict()).encode("utf-8")])
 
         response.stream = Streamer(output)
-        
+
         # reset response object to allow for re-reading
         if hasattr(response, "_content"):
             del response._content
@@ -223,13 +275,14 @@ def map_request_to_bedrock(
 
     def _event_hook(request: httpx.Request) -> None:
         headers = request.headers.copy()
-        del headers["connection"]
-
+        headers.pop("connection", None)
 
         api_version = request.url.path.split("/")[-2]
         endpoint = request.url.path.split("/")[-1]
         body = json.loads(request.read())
-        model = body["model"]
+        model = body.get("model")
+        if not model:
+            raise ValueError("AWS requests require a non-empty 'model' parameter")
 
         url = get_url(
             platform=service,
