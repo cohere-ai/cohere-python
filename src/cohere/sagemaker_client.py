@@ -2,11 +2,10 @@ import typing
 
 from .aws_client import AwsClient, AwsClientV2
 from .manually_maintained.cohere_aws.client import Client
-from .manually_maintained.cohere_aws.mode import Mode
 
 
 class SagemakerClient(AwsClient):
-    sagemaker_finetuning: Client
+    sagemaker_finetuning: typing.Optional[Client]
 
     def __init__(
             self,
@@ -26,14 +25,20 @@ class SagemakerClient(AwsClient):
             aws_region=aws_region,
             timeout=timeout,
         )
+        self.sagemaker_finetuning = None
         try:
-            self.sagemaker_finetuning = Client(aws_region=aws_region)
+            self.sagemaker_finetuning = Client(
+                aws_region=aws_region,
+                aws_access_key=aws_access_key,
+                aws_secret_key=aws_secret_key,
+                aws_session_token=aws_session_token,
+            )
         except Exception:
             pass
 
 
 class SagemakerClientV2(AwsClientV2):
-    sagemaker_finetuning: Client
+    sagemaker_finetuning: typing.Optional[Client]
 
     def __init__(
             self,
@@ -53,7 +58,13 @@ class SagemakerClientV2(AwsClientV2):
             aws_region=aws_region,
             timeout=timeout,
         )
+        self.sagemaker_finetuning = None
         try:
-            self.sagemaker_finetuning = Client(aws_region=aws_region)
+            self.sagemaker_finetuning = Client(
+                aws_region=aws_region,
+                aws_access_key=aws_access_key,
+                aws_secret_key=aws_secret_key,
+                aws_session_token=aws_session_token,
+            )
         except Exception:
             pass

@@ -18,25 +18,36 @@ from ..lazy_aws_deps import lazy_boto3, lazy_botocore, lazy_sagemaker
 
 class Client:
     def __init__(
-           self,
-            aws_region: typing.Optional[str] = None,
-            mode: Mode = Mode.SAGEMAKER,
-        ):
+        self,
+        aws_region: typing.Optional[str] = None,
+        mode: Mode = Mode.SAGEMAKER,
+        aws_access_key: typing.Optional[str] = None,
+        aws_secret_key: typing.Optional[str] = None,
+        aws_session_token: typing.Optional[str] = None,
+    ):
         """
         By default we assume region configured in AWS CLI (`aws configure get region`). You can change the region with
         `aws configure set region us-west-2` or override it with `region_name` parameter.
         """
         self.mode = mode
-        if os.environ.get('AWS_DEFAULT_REGION') is None:
-            os.environ['AWS_DEFAULT_REGION'] = aws_region
+        if os.environ.get("AWS_DEFAULT_REGION") is None and aws_region is not None:
+            os.environ["AWS_DEFAULT_REGION"] = aws_region
+
+        boto_kwargs: Dict[str, Any] = {"region_name": aws_region}
+        if aws_access_key is not None:
+            boto_kwargs["aws_access_key_id"] = aws_access_key
+        if aws_secret_key is not None:
+            boto_kwargs["aws_secret_access_key"] = aws_secret_key
+        if aws_session_token is not None:
+            boto_kwargs["aws_session_token"] = aws_session_token
 
         if self.mode == Mode.SAGEMAKER:
-            self._client = lazy_boto3().client("sagemaker-runtime", region_name=aws_region)
-            self._service_client = lazy_boto3().client("sagemaker", region_name=aws_region)
+            self._client = lazy_boto3().client("sagemaker-runtime", **boto_kwargs)
+            self._service_client = lazy_boto3().client("sagemaker", **boto_kwargs)
             self._sess = lazy_sagemaker().Session(sagemaker_client=self._service_client)
         elif self.mode == Mode.BEDROCK:
-            self._client = lazy_boto3().client("bedrock-runtime", region_name=aws_region)
-            self._service_client = lazy_boto3().client("bedrock", region_name=aws_region)
+            self._client = lazy_boto3().client("bedrock-runtime", **boto_kwargs)
+            self._service_client = lazy_boto3().client("bedrock", **boto_kwargs)
             self._sess = None
             self._endpoint_name = None
 
@@ -47,7 +58,7 @@ class Client:
     def _does_endpoint_exist(self, endpoint_name: str) -> bool:
         try:
             self._service_client.describe_endpoint(EndpointName=endpoint_name)
-        except lazy_botocore().ClientError:
+        except lazy_botocore().exceptions.ClientError:
             return False
         return True
 
@@ -180,17 +191,17 @@ class Client:
         # Otherwise it might block deployment
         try:
             self._service_client.delete_endpoint_config(EndpointConfigName=endpoint_name)
-        except lazy_botocore().ClientError:
+        except lazy_botocore().exceptions.ClientError:
             pass
 
         try:
             self._service_client.delete_model(ModelName=endpoint_name)
-        except lazy_botocore().ClientError:
+        except lazy_botocore().exceptions.ClientError:
             pass
 
         if role is None:
             if useBoto:
-                accountID = lazy_sagemaker().account_id()
+                accountID = self._sess.account_id()
                 role = f"arn:aws:iam::{accountID}:role/ServiceRoleSagemaker"
             else:
                 try:
@@ -215,7 +226,7 @@ class Client:
                     endpoint_name=endpoint_name,
                     **validation_params
                 )
-            except lazy_botocore().ParamValidationError:
+            except lazy_botocore().exceptions.ParamValidationError:
                 # For at least some versions of python 3.6, SageMaker SDK does not support the validation_params
                 model.deploy(n_instances, instance_type, endpoint_name=endpoint_name)
         else:
@@ -416,7 +427,7 @@ class Client:
             else:
                 result = self._client.invoke_endpoint(**params)
                 return Chat.from_dict(json.loads(result['Body'].read().decode()))
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -448,7 +459,7 @@ class Client:
                 result = self._client.invoke_model(**params)
                 return Chat.from_dict(
                     json.loads(result['body'].read().decode()))
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -523,7 +534,7 @@ class Client:
                 result = self._client.invoke_endpoint(**params)
                 return Generations(
                     json.loads(result['Body'].read().decode())['generations'])
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -548,7 +559,7 @@ class Client:
                 result = self._client.invoke_model(**params)
                 return Generations(
                     json.loads(result['body'].read().decode())['generations'])
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -600,7 +611,7 @@ class Client:
         try:
             result = self._client.invoke_endpoint(**params)
             response = json.loads(result['Body'].read().decode())
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -624,7 +635,7 @@ class Client:
         try:
             result = self._client.invoke_model(**params)
             response = json.loads(result['body'].read().decode())
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -691,7 +702,7 @@ class Client:
             reranking = Reranking(response)
             for rank in reranking.results:
                 rank.document = parsed_docs[rank.index]
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -718,7 +729,7 @@ class Client:
         try:
             result = self._client.invoke_endpoint(**params)
             response = json.loads(result["Body"].read().decode())
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
@@ -735,7 +746,7 @@ class Client:
         arn: Optional[str] = None,
         eval_data: Optional[str] = None,
         instance_type: str = "ml.g4dn.xlarge",
-        training_parameters: Dict[str, Any] = {},  # Optional, training algorithm specific hyper-parameters
+        training_parameters: Optional[Dict[str, Any]] = None,  # Optional, training algorithm specific hyper-parameters
         role: Optional[str] = None,
         base_model_id: Optional[str] = None,
     ) -> Optional[str]:
@@ -770,7 +781,8 @@ class Client:
                 print("Using default role: 'ServiceRoleSagemaker'.")
                 role = "ServiceRoleSagemaker"
 
-        training_parameters.update({"name": name})
+        params = dict(training_parameters) if training_parameters is not None else {}
+        params["name"] = name
         estimator = lazy_sagemaker().algorithm.AlgorithmEstimator(
             algorithm_arn=arn,
             role=role,
@@ -778,7 +790,7 @@ class Client:
             instance_type=instance_type,
             sagemaker_session=self._sess,
             output_path=s3_models_dir,
-            hyperparameters=training_parameters,
+            hyperparameters=params,
         )
 
         inputs = {}
@@ -925,37 +937,37 @@ class Client:
         name: str,
         train_data: str,
         s3_models_dir: str,
-        base_model: str,
+        base_model: Optional[str],
         eval_data: Optional[str] = None,
-        training_parameters: Dict[str, Any] = {},  # Optional, training algorithm specific hyper-parameters
+        training_parameters: Optional[Dict[str, Any]] = None,  # Optional, training algorithm specific hyper-parameters
         role: Optional[str] = None,
-    ) -> None:
+    ) -> str:
         if not name:
             raise ValueError("name must not be empty")
         if not role:
             raise ValueError("must provide a role ARN for bedrock finetuning (https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-iam-role.html)")
         if not train_data.startswith("s3:"):
             raise ValueError("train_data must point to an S3 location.")
+
+        job_kwargs: Dict[str, Any] = {
+            "jobName": f"{name}-job",
+            "customModelName": name,
+            "roleArn": role,
+            "baseModelIdentifier": base_model,
+            "trainingDataConfig": {"s3Uri": train_data},
+            "outputDataConfig": {"s3Uri": s3_models_dir},
+            "hyperParameters": dict(training_parameters) if training_parameters is not None else {},
+        }
         if eval_data:
             if not eval_data.startswith("s3:"):
                 raise ValueError("eval_data must point to an S3 location.")
-            validationDataConfig = {
+            job_kwargs["validationDataConfig"] = {
                 "validators": [{
                     "s3Uri": eval_data
                 }]
             }
 
-        job_name = f"{name}-job"
-        customization_job = self._service_client.create_model_customization_job(
-            jobName=job_name, 
-            customModelName=name, 
-            roleArn=role,
-            baseModelIdentifier=base_model,
-            trainingDataConfig={"s3Uri": train_data},
-            validationDataConfig=validationDataConfig,
-            outputDataConfig={"s3Uri": s3_models_dir}, 
-            hyperParameters=training_parameters
-        )
+        customization_job = self._service_client.create_model_customization_job(**job_kwargs)
         return customization_job["jobArn"]
 
 
@@ -1002,7 +1014,7 @@ class Client:
             result = self._client.invoke_endpoint(**params)
             response = json.loads(result['Body'].read().decode())
             summary = Summary(response)
-        except lazy_botocore().EndpointConnectionError as e:
+        except lazy_botocore().exceptions.EndpointConnectionError as e:
             raise CohereError(str(e))
         except Exception as e:
             # TODO should be client error - distinct type from CohereError?
