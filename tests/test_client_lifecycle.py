@@ -55,3 +55,24 @@ async def test_async_client_aclose_and_user_httpx_ownership() -> None:
         assert not custom_async_http.is_closed
     finally:
         await custom_async_http.aclose()
+
+
+def test_aws_and_oci_subclasses_close_their_internal_httpx_client() -> None:
+    from unittest.mock import MagicMock, patch
+
+    from cohere.aws_client import AwsClient, AwsClientV2
+    from cohere.oci_client import OciClient, OciClientV2
+
+    with patch("cohere.aws_client.get_event_hooks", return_value={}):
+        for aws_cls in (AwsClient, AwsClientV2):
+            with aws_cls(service="bedrock", aws_region="us-east-1") as c:
+                assert c._owns_httpx_client is True
+            assert c._client_wrapper.httpx_client.httpx_client.is_closed
+
+    with patch("cohere.oci_client._load_oci_config", return_value={"region": "us-chicago-1", "signer": MagicMock()}), patch(
+        "cohere.oci_client.get_event_hooks", return_value={}
+    ):
+        for oci_cls in (OciClient, OciClientV2):
+            with oci_cls(oci_region="us-chicago-1", oci_compartment_id="ocid1.compartment.oc1..test") as c:
+                assert c._owns_httpx_client is True
+            assert c._client_wrapper.httpx_client.httpx_client.is_closed

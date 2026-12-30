@@ -100,6 +100,7 @@ class OciClient(Client):
                 timeout=timeout,
             ),
         )
+        self._owns_httpx_client = True
 
 
 class OciClientV2(ClientV2):
@@ -222,6 +223,7 @@ class OciClientV2(ClientV2):
                 timeout=timeout,
             ),
         )
+        self._owns_httpx_client = True
 
 
 EventHook = typing.Callable[..., typing.Any]

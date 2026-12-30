@@ -43,6 +43,7 @@ class AwsClient(Client):
                 timeout=timeout,
             ),
         )
+        self._owns_httpx_client = True
 
 
 class AwsClientV2(ClientV2):
@@ -74,6 +75,7 @@ class AwsClientV2(ClientV2):
                 timeout=timeout,
             ),
         )
+        self._owns_httpx_client = True
 
 
 EventHook = typing.Callable[..., typing.Any]
