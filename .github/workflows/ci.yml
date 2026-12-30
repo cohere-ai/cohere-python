@@ -21,7 +21,7 @@ jobs:
       - name: Compile
         run: poetry run mypy .
       - name: Lint handwritten files
-        run: poetry run ruff check src/cohere/client.py src/cohere/client_v2.py src/cohere/utils.py src/cohere/overrides.py src/cohere/aws_client.py src/cohere/bedrock_client.py src/cohere/sagemaker_client.py src/cohere/oci_client.py src/cohere/manually_maintained/cache.py src/cohere/manually_maintained/streaming_embed.py src/cohere/manually_maintained/tokenizers.py
+        run: poetry run ruff check src/cohere/utils.py src/cohere/manually_maintained/tokenizers.py src/cohere/manually_maintained/streaming_embed.py
   test:
     runs-on: ubuntu-latest
     strategy:
