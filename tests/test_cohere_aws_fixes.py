@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-import botocore.exceptions  # type: ignore[import-untyped]
+import botocore.exceptions  # type: ignore[import-untyped, import-not-found]
 import pytest
 
 from cohere.manually_maintained.cohere_aws.client import Client as CohereAwsClient
