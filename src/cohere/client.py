@@ -1,24 +1,23 @@
 import asyncio
+import logging
 import os
 import typing
 from concurrent.futures import ThreadPoolExecutor
-from tokenizers import Tokenizer  # type: ignore
-import logging
 
 import httpx
-
-from cohere.types.detokenize_response import DetokenizeResponse
-from cohere.types.tokenize_response import TokenizeResponse
-
-from . import EmbedResponse, EmbedInputType, EmbeddingType, EmbedRequestTruncate
-from .base_client import BaseCohere, AsyncBaseCohere, OMIT
+from . import EmbeddingType, EmbedInputType, EmbedRequestTruncate, EmbedResponse
+from .base_client import OMIT, AsyncBaseCohere, BaseCohere
 from .config import embed_batch_size, embed_stream_batch_size
 from .core import RequestOptions
 from .environment import ClientEnvironment
-from .manually_maintained.cache import CacheMixin
 from .manually_maintained import tokenizers as local_tokenizers
+from .manually_maintained.cache import CacheMixin
 from .overrides import run_overrides
-from .utils import wait, async_wait, merge_embed_responses, SyncSdkUtils, AsyncSdkUtils
+from .utils import AsyncSdkUtils, SyncSdkUtils, async_wait, merge_embed_responses, wait
+from tokenizers import Tokenizer  # type: ignore
+
+from cohere.types.detokenize_response import DetokenizeResponse
+from cohere.types.tokenize_response import TokenizeResponse
 
 logger = logging.getLogger(__name__)
 run_overrides()
@@ -130,7 +129,7 @@ def fix_base_url(base_url: typing.Optional[str]) -> typing.Optional[str]:
 
 
 class Client(BaseCohere, CacheMixin):
-    _executor: ThreadPoolExecutor
+    _executor: typing.Optional[ThreadPoolExecutor]
 
     def __init__(
         self,
@@ -142,7 +141,7 @@ class Client(BaseCohere, CacheMixin):
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
         httpx_client: typing.Optional[httpx.Client] = None,
-        thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
+        thread_pool_executor: typing.Optional[ThreadPoolExecutor] = None,
         log_warning_experimental_features: bool = True,
     ):
         if api_key is None:
@@ -150,6 +149,8 @@ class Client(BaseCohere, CacheMixin):
 
         base_url = fix_base_url(base_url)
 
+        self._owns_httpx_client = httpx_client is None
+        self._owns_executor = thread_pool_executor is None
         self._executor = thread_pool_executor
 
         BaseCohere.__init__(
@@ -170,13 +171,25 @@ class Client(BaseCohere, CacheMixin):
 
     utils = SyncSdkUtils()
 
+    def _get_executor(self) -> ThreadPoolExecutor:
+        if self._executor is None:
+            self._executor = ThreadPoolExecutor(64)
+        return self._executor
+
+    def close(self) -> None:
+        if self._owns_httpx_client:
+            self._client_wrapper.httpx_client.httpx_client.close()
+        if self._owns_executor and self._executor is not None:
+            self._executor.shutdown(wait=False)
+            self._executor = None
+
     # support context manager until Fern upstreams
     # https://linear.app/buildwithfern/issue/FER-1242/expose-a-context-manager-interface-or-the-http-client-easily
     def __enter__(self):
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
-        self._client_wrapper.httpx_client.httpx_client.close()
+        self.close()
 
     wait = wait
 
@@ -210,7 +223,7 @@ class Client(BaseCohere, CacheMixin):
 
         responses = [
             response
-            for response in self._executor.map(
+            for response in self._get_executor().map(
                 lambda text_batch: BaseCohere.embed(
                     self,
                     texts=text_batch,
@@ -379,7 +392,7 @@ class Client(BaseCohere, CacheMixin):
 
 
 class AsyncClient(AsyncBaseCohere, CacheMixin):
-    _executor: ThreadPoolExecutor
+    _executor: typing.Optional[ThreadPoolExecutor]
 
     def __init__(
         self,
@@ -391,7 +404,7 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
         httpx_client: typing.Optional[httpx.AsyncClient] = None,
-        thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
+        thread_pool_executor: typing.Optional[ThreadPoolExecutor] = None,
         log_warning_experimental_features: bool = True,
     ):
         if api_key is None:
@@ -399,6 +412,7 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
 
         base_url = fix_base_url(base_url)
 
+        self._owns_httpx_client = httpx_client is None
         self._executor = thread_pool_executor
 
         AsyncBaseCohere.__init__(
@@ -419,13 +433,17 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
 
     utils = AsyncSdkUtils()
 
+    async def aclose(self) -> None:
+        if self._owns_httpx_client:
+            await self._client_wrapper.httpx_client.httpx_client.aclose()
+
     # support context manager until Fern upstreams
     # https://linear.app/buildwithfern/issue/FER-1242/expose-a-context-manager-interface-or-the-http-client-easily
     async def __aenter__(self):
         return self
 
     async def __aexit__(self, exc_type, exc_value, traceback):
-        await self._client_wrapper.httpx_client.httpx_client.aclose()
+        await self.aclose()
 
     wait = async_wait
 

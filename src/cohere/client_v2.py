@@ -8,7 +8,7 @@ from .config import embed_stream_batch_size
 from .core import RequestOptions
 from .environment import ClientEnvironment
 from .manually_maintained.streaming_embed import StreamedEmbedding, extract_embeddings_from_response
-from .types import EmbedInput, EmbedInputType, EmbeddingType
+from .types import EmbeddingType, EmbedInput, EmbedInputType
 from .v2.client import OMIT, AsyncRawV2Client, AsyncV2Client, RawV2Client, V2Client
 from .v2.types import V2EmbedRequestTruncate
 
@@ -45,7 +45,7 @@ class ClientV2(V2Client, Client):  # type: ignore
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
         httpx_client: typing.Optional[httpx.Client] = None,
-        thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
+        thread_pool_executor: typing.Optional[ThreadPoolExecutor] = None,
         log_warning_experimental_features: bool = True,
     ):
         Client.__init__(
@@ -150,7 +150,7 @@ class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
         timeout: typing.Optional[float] = None,
         max_retries: typing.Optional[int] = None,
         httpx_client: typing.Optional[httpx.AsyncClient] = None,
-        thread_pool_executor: ThreadPoolExecutor = ThreadPoolExecutor(64),
+        thread_pool_executor: typing.Optional[ThreadPoolExecutor] = None,
         log_warning_experimental_features: bool = True,
     ):
         AsyncClient.__init__(
