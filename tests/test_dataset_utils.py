@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -42,3 +43,18 @@ def test_dataset_generator_closes_response_when_consumer_stops(monkeypatch: Any)
     records.close()
 
     assert response.closed
+
+
+def test_save_csv_writes_utf8_with_non_utf8_default(monkeypatch: Any, tmp_path: Path) -> None:
+    # Simulate Windows newline translation and a legacy default encoding.
+    def open_with_default(path: str, mode: str, **kwargs: Any) -> Any:
+        kwargs.setdefault("encoding", "cp1252")
+        kwargs.setdefault("newline", "\r\n")
+        return open(path, mode, **kwargs)
+
+    monkeypatch.setattr(cohere.utils, "open", open_with_default, raising=False)
+    monkeypatch.setattr(cohere.utils, "dataset_generator", lambda _: iter([{"text": "नमस्ते"}]))
+    path = tmp_path / "dataset.csv"
+    cohere.utils.SdkUtils.save_dataset(cast(Dataset, SimpleNamespace()), str(path), format="csv")
+
+    assert path.read_text(encoding="utf-8").splitlines() == ["text", "नमस्ते"]
