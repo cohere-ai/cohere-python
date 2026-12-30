@@ -110,6 +110,44 @@ def test_v2_stream_mixed_thinking_and_text_in_single_event_uses_distinct_blocks(
     ]
 
 
+def test_v2_stream_tool_only_with_finish_reason_skips_empty_content_block() -> None:
+    chunk = (
+        b'data: {"message": {"toolCalls": ['
+        b'{"id": "c1", "type": "FUNCTION", "function": {"name": "fn1", "arguments": "{}"}}'
+        b']}, "finishReason": "COMPLETE"}\n\n'
+    )
+    out = b"".join(transform_oci_stream_wrapper(iter([chunk]), "chat", is_v2=True)).decode("utf-8")
+    events = [json.loads(line[6:]) for line in out.splitlines() if line.startswith("data: ")]
+    types = [e["type"] for e in events]
+
+    assert types == ["message-start", "tool-call-start", "tool-call-delta", "tool-call-end", "message-end"]
+
+
+def test_v2_stream_resumed_same_type_content_after_tool_call_reopens_content_block() -> None:
+    chunks = [
+        b'data: {"message": {"content": [{"type": "TEXT", "text": "before"}]}}\n\n',
+        b'data: {"message": {"toolCalls": [{"id": "c1", "type": "FUNCTION", "function": {"name": "fn1", "arguments": "{}"}}]}}\n\n',
+        b'data: {"message": {"content": [{"type": "TEXT", "text": "after"}]}, "finishReason": "COMPLETE"}\n\n',
+    ]
+    out = b"".join(transform_oci_stream_wrapper(iter(chunks), "chat", is_v2=True)).decode("utf-8")
+    events = [json.loads(line[6:]) for line in out.splitlines() if line.startswith("data: ")]
+    types_and_idx = [(e["type"], e.get("index")) for e in events]
+
+    assert types_and_idx == [
+        ("message-start", None),
+        ("content-start", 0),
+        ("content-delta", 0),
+        ("content-end", 0),
+        ("tool-call-start", 0),
+        ("tool-call-delta", 0),
+        ("tool-call-end", 0),
+        ("content-start", 1),
+        ("content-delta", 1),
+        ("content-end", 1),
+        ("message-end", None),
+    ]
+
+
 def test_refreshing_security_token_signer_caches_by_stat_and_is_thread_safe() -> None:
     with tempfile.NamedTemporaryFile("w", delete=False) as tf, tempfile.NamedTemporaryFile("w", delete=False) as kf:
         tf.write("token-v1")

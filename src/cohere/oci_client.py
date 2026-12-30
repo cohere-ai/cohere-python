@@ -1046,9 +1046,9 @@ def transform_oci_stream_wrapper(
         transformed_events = typing.cast(
             typing.List[typing.Dict[str, typing.Any]], transform_stream_event(endpoint, oci_event, is_v2=True)
         )
-        has_only_tool_calls = bool(transformed_events) and all(
+        has_only_tool_calls = any(
             e["type"].startswith("tool-call-") for e in transformed_events
-        )
+        ) and not any(e["type"] == "content-delta" for e in transformed_events)
 
         if not emitted_start:
             yield _emit_v2_event(
@@ -1090,7 +1090,7 @@ def transform_oci_stream_wrapper(
                     )
                     current_content_type = part_type
                     emitted_content_end = False
-                elif current_content_type != part_type:
+                elif emitted_content_end or current_content_type != part_type:
                     if not emitted_content_end:
                         yield _emit_v2_event({"type": "content-end", "index": current_content_index})
                     current_content_index += 1
