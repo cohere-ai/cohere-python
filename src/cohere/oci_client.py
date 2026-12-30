@@ -4,14 +4,15 @@ import configparser
 import email.utils
 import json
 import os
+import threading
 import typing
 import uuid
 
 import httpx
 import requests
+from .aws_client import Streamer
 from .client import Client, ClientEnvironment
 from .client_v2 import ClientV2
-from .aws_client import Streamer
 from .manually_maintained.lazy_oci_deps import lazy_oci
 from httpx import URL, ByteStream
 
@@ -412,31 +413,43 @@ def map_request_to_oci(
         private_key = oci.signer.load_private_key_from_file(os.path.expanduser(key_file))
 
         class _RefreshingSecurityTokenSigner:
-            """Wraps SecurityTokenSigner and re-reads the token file before each signing call."""
+            """Wraps SecurityTokenSigner and re-reads the token file when modified, with thread safety."""
 
             def __init__(self) -> None:
                 self._token_file = token_file_path
                 self._private_key = private_key
+                self._lock = threading.Lock()
+                self._last_stat: typing.Optional[typing.Tuple[int, int]] = None
+                self._signer: typing.Any = None
                 self._refresh()
 
-            def _refresh(self) -> None:
-                with open(self._token_file, "r") as _f:
-                    _token = _f.read().strip()
-                self._signer = oci.auth.signers.SecurityTokenSigner(
-                    token=_token,
-                    private_key=self._private_key,
-                )
+            def _refresh(self) -> typing.Any:
+                with self._lock:
+                    try:
+                        stat = os.stat(self._token_file)
+                        current_stat: typing.Optional[typing.Tuple[int, int]] = (stat.st_mtime_ns, stat.st_size)
+                    except OSError:
+                        current_stat = None
+                    if self._signer is None or current_stat is None or current_stat != self._last_stat:
+                        with open(self._token_file, "r") as _f:
+                            _token = _f.read().strip()
+                        self._signer = oci.auth.signers.SecurityTokenSigner(
+                            token=_token,
+                            private_key=self._private_key,
+                        )
+                        self._last_stat = current_stat
+                    return self._signer
 
-            # Delegate all attribute access to the inner signer, refreshing first.
+            # Delegate all attribute access to the inner signer, refreshing if the token file changed.
             def __call__(self, *args: typing.Any, **kwargs: typing.Any) -> typing.Any:
-                self._refresh()
-                return self._signer(*args, **kwargs)
+                signer_obj = self._refresh()
+                return signer_obj(*args, **kwargs)
 
             def __getattr__(self, name: str) -> typing.Any:
                 if name.startswith("_"):
                     raise AttributeError(name)
-                self._refresh()
-                return getattr(self._signer, name)
+                signer_obj = self._refresh()
+                return getattr(signer_obj, name)
 
         signer = _RefreshingSecurityTokenSigner()
     elif "user" in oci_config:
@@ -880,6 +893,7 @@ def transform_oci_response_to_cohere(
     """
     if endpoint == "embed":
         # OCI returns "embeddings" by default, or "embeddingsByType" when embeddingTypes is specified
+        has_embeddings_by_type = bool(oci_response.get("embeddingsByType"))
         embeddings_data = oci_response.get("embeddingsByType") or oci_response.get("embeddings", {})
 
         if isinstance(embeddings_data, dict):
@@ -887,10 +901,16 @@ def transform_oci_response_to_cohere(
         else:
             normalized_embeddings = {"float": embeddings_data}
 
-        if is_v2:
-            embeddings = normalized_embeddings
+        use_by_type = is_v2 or has_embeddings_by_type or (
+            isinstance(embeddings_data, dict) and any(k != "float" for k in normalized_embeddings)
+        )
+
+        if use_by_type:
+            embeddings: typing.Any = normalized_embeddings
+            response_type = "embeddings_by_type"
         else:
             embeddings = normalized_embeddings.get("float", [])
+            response_type = "embeddings_floats"
 
         meta = {
             "api_version": {"version": "1"},
@@ -900,8 +920,6 @@ def transform_oci_response_to_cohere(
             meta["tokens"] = usage["tokens"]
         if "billed_units" in usage:
             meta["billed_units"] = usage["billed_units"]
-
-        response_type = "embeddings_by_type" if is_v2 else "embeddings_floats"
 
         return {
             "response_type": response_type,
@@ -1160,6 +1178,12 @@ def transform_oci_stream_wrapper(
         for event_bytes in _process_line(line):
             yield event_bytes
 
+    # If the stream ended without [DONE] or finishReason after emitting events, close it cleanly.
+    if not stream_finished and emitted_start:
+        for event_bytes in _emit_closing_events():
+            yield event_bytes
+        stream_finished = True
+
 
 def transform_stream_event(
     endpoint: str, oci_event: typing.Dict[str, typing.Any], is_v2: bool = False,
@@ -1177,44 +1201,57 @@ def transform_stream_event(
     """
     if endpoint == "chat":
         if is_v2:
-            content_type = "text"
-            content_value = ""
             message = oci_event.get("message")
 
             if "message" in oci_event and not isinstance(message, dict):
                 raise TypeError("OCI V2 stream event message must be an object")
 
+            events: typing.List[typing.Dict[str, typing.Any]] = []
             if isinstance(message, dict) and "content" in message:
                 content_list = message["content"]
-                if content_list and isinstance(content_list, list) and len(content_list) > 0:
-                    first_content = content_list[0]
-                    oci_type = first_content.get("type", "TEXT").upper()
-                    if oci_type == "THINKING":
-                        content_type = "thinking"
-                        content_value = first_content.get("thinking", "")
-                    else:
-                        content_type = "text"
-                        content_value = first_content.get("text", "")
+                if content_list and isinstance(content_list, list):
+                    for content_item in content_list:
+                        if not isinstance(content_item, dict):
+                            continue
+                        oci_type = content_item.get("type", "TEXT").upper()
+                        if oci_type == "THINKING":
+                            content_value = content_item.get("thinking", "")
+                            if content_value:
+                                events.append(
+                                    {
+                                        "type": "content-delta",
+                                        "index": 0,
+                                        "delta": {"message": {"content": {"thinking": content_value}}},
+                                    }
+                                )
+                        else:
+                            content_value = content_item.get("text", "")
+                            if content_value:
+                                events.append(
+                                    {
+                                        "type": "content-delta",
+                                        "index": 0,
+                                        "delta": {"message": {"content": {"text": content_value}}},
+                                    }
+                                )
 
-            events: typing.List[typing.Dict[str, typing.Any]] = []
-            if content_value:
-                delta_content: typing.Dict[str, typing.Any] = {}
-                if content_type == "thinking":
-                    delta_content["thinking"] = content_value
-                else:
-                    delta_content["text"] = content_value
-
-                events.append(
-                    {
-                        "type": "content-delta",
-                        "index": 0,
-                        "delta": {
-                            "message": {
-                                "content": delta_content,
-                            }
-                        },
+            if isinstance(message, dict) and isinstance(message.get("toolCalls"), list):
+                for idx, tc in enumerate(message["toolCalls"]):
+                    if not isinstance(tc, dict):
+                        continue
+                    tc_payload = {
+                        "id": tc.get("id") or str(uuid.uuid4()),
+                        "type": str(tc.get("type", "function")).lower(),
+                        "function": tc.get("function", {}),
                     }
-                )
+                    events.append(
+                        {
+                            "type": "tool-call-start",
+                            "index": idx,
+                            "delta": {"message": {"tool_calls": tc_payload}},
+                        }
+                    )
+                    events.append({"type": "tool-call-end", "index": idx})
 
             if "finishReason" in oci_event:
                 events.append(
