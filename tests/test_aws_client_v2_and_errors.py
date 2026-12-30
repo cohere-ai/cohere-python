@@ -69,6 +69,33 @@ def test_stream_generator_v2_chat_emits_sse_events() -> None:
     assert data["delta"]["message"]["content"]["text"] == "hi"
 
 
+def test_map_response_v2_stream_rewrites_content_type_to_event_stream() -> None:
+    hook = map_response_from_bedrock(is_v2=True)
+    req = httpx.Request("POST", "https://bedrock-runtime.us-east-1.amazonaws.com/model/m/invoke-with-response-stream")
+    req.extensions["endpoint"] = "chat"
+    resp = httpx.Response(
+        status_code=200,
+        headers={"content-type": "application/vnd.amazon.eventstream"},
+        content=b"",
+        request=req,
+    )
+
+    hook(resp)
+    assert resp.headers["content-type"] == "text/event-stream"
+
+
+def test_stream_generator_v2_unknown_event_does_not_abort_stream() -> None:
+    unknown_event = {"type": "future-unknown-event", "payload": {"x": 1}}
+    b64 = base64.b64encode(json.dumps(unknown_event).encode("utf-8")).decode("utf-8")
+    raw_line = json.dumps({"bytes": b64}).encode("utf-8") + b"\n"
+    resp = httpx.Response(status_code=200, content=raw_line)
+
+    chunks = list(stream_generator(resp, "chat", is_v2=True))
+    assert len(chunks) == 1
+    data = json.loads(chunks[0][len(b"data: ") :].decode("utf-8"))
+    assert data == unknown_event
+
+
 def test_map_request_handles_missing_connection_header_and_missing_model() -> None:
     mock_botocore = MagicMock()
     mock_req = MagicMock()

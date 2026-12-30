@@ -181,16 +181,16 @@ def stream_generator(
                     response_type = mapping.get(endpoint)
                     if response_type is None:
                         raise ValueError(f"Unsupported AWS streaming endpoint '{endpoint}'")
-                    parsed = typing.cast(response_type,  # type: ignore
-                                         construct_type(type_=response_type, object_=streamed_obj))
-                    yield f"data: {json.dumps(parsed.dict())}\n\n".encode("utf-8")  # type: ignore
+                    parsed = construct_type(type_=response_type, object_=streamed_obj)
+                    serialized = parsed.dict() if hasattr(parsed, "dict") else parsed  # type: ignore
+                    yield f"data: {json.dumps(serialized)}\n\n".encode("utf-8")
                 elif "event_type" in streamed_obj:
                     response_type = mapping.get(endpoint)
                     if response_type is None:
                         raise ValueError(f"Unsupported AWS streaming endpoint '{endpoint}'")
-                    parsed = typing.cast(response_type,  # type: ignore
-                                         construct_type(type_=response_type, object_=streamed_obj))
-                    yield (json.dumps(parsed.dict()) + "\n").encode("utf-8")  # type: ignore
+                    parsed = construct_type(type_=response_type, object_=streamed_obj)
+                    serialized = parsed.dict() if hasattr(parsed, "dict") else parsed  # type: ignore
+                    yield (json.dumps(serialized) + "\n").encode("utf-8")
 
 
 def map_token_counts(response: httpx.Response) -> ApiMeta:
@@ -223,6 +223,8 @@ def map_response_from_bedrock(is_v2: bool = False):
                 endpoint,
                 is_v2=is_v2,
             )
+            if is_v2:
+                response.headers["content-type"] = "text/event-stream"
         else:
             mapping = v2_response_mapping if is_v2 else response_mapping
             response_type = mapping.get(endpoint)
