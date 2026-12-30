@@ -1262,6 +1262,42 @@ region=us-chicago-1
             normalize_model_for_oci("")
         self.assertIn("non-empty model", str(ctx.exception))
 
+    def test_v1_stream_wrapper_accepts_data_without_space(self):
+        import json
+
+        from cohere.oci_client import transform_oci_stream_wrapper
+
+        chunks = [
+            b'data: {"text":"Hello"}\n\n',
+            b'data:{"text":" world","finishReason":"MAX_TOKENS"}\n\n',
+        ]
+        events = [json.loads(raw) for raw in transform_oci_stream_wrapper(iter(chunks), "chat")]
+
+        self.assertEqual(events[-1]["event_type"], "stream-end")
+        self.assertEqual(events[-1]["response"]["text"], "Hello world")
+        self.assertEqual(events[-1]["finish_reason"], "MAX_TOKENS")
+
+    def test_v2_stream_wrapper_accepts_data_and_done_without_space(self):
+        import json
+
+        from cohere.oci_client import transform_oci_stream_wrapper
+
+        chunks = [
+            b'data:{"message":{"content":[{"type":"TEXT","text":"Hello"}]}}\r\n\r\n',
+            b"data:",
+            b"[DONE]\r\n\r\n",
+        ]
+        events = [
+            json.loads(raw.removeprefix(b"data: "))
+            for raw in transform_oci_stream_wrapper(iter(chunks), "chat", is_v2=True)
+        ]
+
+        self.assertEqual(
+            [event["type"] for event in events],
+            ["message-start", "content-start", "content-delta", "content-end", "message-end"],
+        )
+        self.assertEqual(events[2]["delta"]["message"]["content"]["text"], "Hello")
+
     def test_stream_wrapper_emits_full_event_lifecycle(self):
         """Test that stream emits message-start, content-start, content-delta, content-end, message-end."""
         import json

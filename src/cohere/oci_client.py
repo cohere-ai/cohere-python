@@ -1114,10 +1114,11 @@ def transform_oci_stream_wrapper(
 
     def _process_line(line: str) -> typing.Iterator[bytes]:
         nonlocal stream_finished
-        if not line.startswith("data: "):
+        field, _, data_str = line.partition(":")
+        if field != "data":
             return
 
-        data_str = line[6:]
+        data_str = data_str.removeprefix(" ")
         if data_str.strip() == "[DONE]":
             for event_bytes in _emit_closing_events():
                 yield event_bytes
