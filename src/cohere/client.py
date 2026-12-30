@@ -277,13 +277,7 @@ class Client(BaseCohere, CacheMixin):
                 request_options=request_options,
             )
 
-            response_data = (
-                response.model_dump()
-                if hasattr(response, "model_dump")
-                else response.dict()
-                if hasattr(response, "dict")
-                else response.__dict__
-            )
+            response_data = response.dict() if hasattr(response, "dict") else response.__dict__
             yield from extract_embeddings_from_response(response_data, batch_texts, batch_start)
 
     """

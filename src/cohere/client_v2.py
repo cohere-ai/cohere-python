@@ -135,8 +135,7 @@ class ClientV2(V2Client, Client):  # type: ignore
                 request_options=request_options,
             )
 
-            response_data = response.model_dump() if hasattr(response, "model_dump") else response.dict()
-            yield from extract_embeddings_from_response(response_data, batch if has_texts else [], batch_start)
+            yield from extract_embeddings_from_response(response.dict(), batch if has_texts else [], batch_start)
 
 
 class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
