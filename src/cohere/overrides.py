@@ -2,9 +2,19 @@ import typing
 import uuid
 
 from . import EmbedByTypeResponseEmbeddings
-from .core.pydantic_utilities import _get_model_fields, Model, IS_PYDANTIC_V2
+from .core.pydantic_utilities import IS_PYDANTIC_V2, Model, _get_model_fields
 
-from pprint import pprint
+
+def _extract_field_alias(field_info: typing.Any) -> typing.Optional[str]:
+    alias = getattr(field_info, "alias", None)
+    if alias:
+        return str(alias)
+    metadata = getattr(field_info, "metadata", None) or ()
+    for meta in metadata:
+        meta_alias = getattr(meta, "alias", None)
+        if meta_alias:
+            return str(meta_alias)
+    return None
 
 
 def get_fields(obj) -> typing.List[str]:
@@ -13,7 +23,7 @@ def get_fields(obj) -> typing.List[str]:
 
 def get_aliases_or_field(obj) -> typing.List[str]:
     return [
-        field_info.alias or (field_info and field_info.metadata and field_info.metadata[0] and field_info.metadata[0].alias) or field_name # type: ignore
+        _extract_field_alias(field_info) or field_name
         for field_name, field_info
         in _get_model_fields(obj).items()
     ]
@@ -26,8 +36,7 @@ def get_aliases_and_fields(obj):
 
 def allow_access_to_aliases(self: typing.Type["Model"], name):
     for field_name, field_info in _get_model_fields(self).items():
-        alias = field_info.alias or (
-                    field_info and field_info.metadata and field_info.metadata[0] and field_info.metadata[0].alias) # type: ignore
+        alias = _extract_field_alias(field_info)
         if alias == name or field_name == name:
             return getattr(self, field_name)
     raise AttributeError(
@@ -39,23 +48,33 @@ def make_tool_call_v2_id_optional(cls):
     Override ToolCallV2 to make the 'id' field optional with a default UUID.
     This ensures backward compatibility with code that doesn't provide an id.
 
-    We wrap the __init__ method to inject a default id before Pydantic validation runs.
+    Idempotent: calling multiple times will not stack wrapper layers.
     """
-    # Store the original __init__ method
-    original_init = cls.__init__
+    if getattr(cls, "_optional_id_patched", False):
+        return cls
 
-    def patched_init(self, /, **data):
-        """Patched __init__ that injects default id if not provided."""
-        # Inject default UUID if 'id' is not in the data
-        if 'id' not in data:
-            data['id'] = str(uuid.uuid4())
+    # In Pydantic v2, setting default_factory on the field and rebuilding makes
+    # __init__, model_validate(), and nested validation all inject a default UUID.
+    if IS_PYDANTIC_V2 and hasattr(cls, "model_fields") and "id" in cls.model_fields:
+        from pydantic_core import PydanticUndefined
 
-        # Call the original __init__ with modified data
-        original_init(self, **data)
+        id_field = cls.model_fields["id"]
+        id_field.default = PydanticUndefined
+        id_field.default_factory = lambda: str(uuid.uuid4())
+        cls.model_rebuild(force=True)
+    else:
+        # Store the original __init__ method
+        original_init = cls.__init__
 
-    # Replace the __init__ method
-    cls.__init__ = patched_init
+        def patched_init(self, /, **data):
+            """Patched __init__ that injects default id if not provided."""
+            if "id" not in data:
+                data["id"] = str(uuid.uuid4())
+            original_init(self, **data)
 
+        cls.__init__ = patched_init
+
+    cls._optional_id_patched = True
     return cls
 
 
