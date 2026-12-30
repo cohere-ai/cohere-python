@@ -46,9 +46,10 @@ def test_dataset_generator_closes_response_when_consumer_stops(monkeypatch: Any)
 
 
 def test_save_csv_writes_utf8_with_non_utf8_default(monkeypatch: Any, tmp_path: Path) -> None:
-    # Simulate a platform where text files default to a legacy encoding.
+    # Simulate Windows newline translation and a legacy default encoding.
     def open_with_default(path: str, mode: str, **kwargs: Any) -> Any:
         kwargs.setdefault("encoding", "cp1252")
+        kwargs.setdefault("newline", "\r\n")
         return open(path, mode, **kwargs)
 
     monkeypatch.setattr(cohere.utils, "open", open_with_default, raising=False)

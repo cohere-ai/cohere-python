@@ -271,7 +271,7 @@ def save_jsonl(dataset: Dataset, filepath: str):
 
 
 def save_csv(dataset: Dataset, filepath: str):
-    with open(filepath, "w", encoding="utf-8") as outfile:
+    with open(filepath, "w", encoding="utf-8", newline="") as outfile:
         for i, data in enumerate(dataset_generator(dataset)):
             if i == 0:
                 writer = csv.DictWriter(outfile, fieldnames=list(data.keys()))
