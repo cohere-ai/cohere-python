@@ -4,15 +4,23 @@ import re
 import typing
 
 import httpx
-from httpx import URL, SyncByteStream, ByteStream
-
-from . import GenerateStreamedResponse, Generation, \
-    NonStreamedChatResponse, EmbedResponse, StreamedChatResponse, RerankResponse, ApiMeta, ApiMetaTokens, \
-    ApiMetaBilledUnits
+from . import (
+    ApiMeta,
+    ApiMetaBilledUnits,
+    ApiMetaTokens,
+    EmbedResponse,
+    GenerateStreamedResponse,
+    Generation,
+    NonStreamedChatResponse,
+    RerankResponse,
+    StreamedChatResponse,
+)
 from .client import Client, ClientEnvironment
+from .client_v2 import ClientV2
 from .core import construct_type
 from .manually_maintained.lazy_aws_deps import lazy_boto3, lazy_botocore
-from .client_v2 import ClientV2
+from httpx import URL, ByteStream, SyncByteStream
+
 
 class AwsClient(Client):
     def __init__(

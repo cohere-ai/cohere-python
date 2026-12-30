@@ -14,28 +14,34 @@ jobs:
       - name: Bootstrap poetry
         uses: snok/install-poetry@v1
         with:
-          version: 1.5.1
+          version: 1.8.5
           virtualenvs-in-project: false
       - name: Install dependencies
         run: poetry install
       - name: Compile
         run: poetry run mypy .
+      - name: Lint handwritten files
+        run: poetry run ruff check src/cohere/utils.py src/cohere/manually_maintained/tokenizers.py src/cohere/manually_maintained/streaming_embed.py
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v3
       - name: Set up python
         uses: actions/setup-python@v4
         with:
-          python-version: "3.10"
+          python-version: ${{ matrix.python-version }}
       - name: Bootstrap poetry
         uses: snok/install-poetry@v1
         with:
-          version: 1.5.1
+          version: 1.8.5
           virtualenvs-in-project: false
       - name: Install dependencies
-        run: poetry install
+        run: poetry install --extras oci
       - name: Install aws deps
         run: poetry run pip install boto3 sagemaker botocore
       - name: Test
