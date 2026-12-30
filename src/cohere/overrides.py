@@ -1,10 +1,11 @@
 import typing
 import uuid
+from contextlib import asynccontextmanager, contextmanager
 
+import httpx
 from . import EmbedByTypeResponseEmbeddings
-from .core.pydantic_utilities import _get_model_fields, Model, IS_PYDANTIC_V2
-
-from pprint import pprint
+from .core.pydantic_utilities import Model, _get_model_fields
+from .manually_maintained.exceptions import APIConnectionError, wrap_httpx_exception
 
 
 def get_fields(obj) -> typing.List[str]:
@@ -97,6 +98,68 @@ def omit_authorization_header_when_api_key_is_empty() -> None:
     BaseClientWrapper._omits_empty_authorization = True  # type: ignore[attr-defined]
 
 
+def wrap_httpx_transport_errors() -> None:
+    """Wrap raw httpx.TransportError exceptions in SDK APIConnectionError / APITimeoutError."""
+    from .core.http_client import AsyncHttpClient, HttpClient
+    from .core.http_sse._exceptions import SSEError
+
+    if getattr(HttpClient, "_wraps_httpx_transport_errors", False):
+        return
+
+    orig_request = HttpClient.request
+    orig_stream = HttpClient.stream
+    orig_async_request = AsyncHttpClient.request
+    orig_async_stream = AsyncHttpClient.stream
+
+    def patched_request(self: HttpClient, *args: typing.Any, **kwargs: typing.Any) -> httpx.Response:
+        try:
+            return orig_request(self, *args, **kwargs)
+        except (APIConnectionError, SSEError):
+            raise
+        except httpx.TransportError as exc:
+            raise wrap_httpx_exception(exc) from exc
+
+    @contextmanager
+    def patched_stream(
+        self: HttpClient, *args: typing.Any, **kwargs: typing.Any
+    ) -> typing.Iterator[httpx.Response]:
+        try:
+            with orig_stream(self, *args, **kwargs) as response:
+                yield response
+        except (APIConnectionError, SSEError):
+            raise
+        except httpx.TransportError as exc:
+            raise wrap_httpx_exception(exc) from exc
+
+    async def patched_async_request(
+        self: AsyncHttpClient, *args: typing.Any, **kwargs: typing.Any
+    ) -> httpx.Response:
+        try:
+            return await orig_async_request(self, *args, **kwargs)
+        except (APIConnectionError, SSEError):
+            raise
+        except httpx.TransportError as exc:
+            raise wrap_httpx_exception(exc) from exc
+
+    @asynccontextmanager
+    async def patched_async_stream(
+        self: AsyncHttpClient, *args: typing.Any, **kwargs: typing.Any
+    ) -> typing.AsyncIterator[httpx.Response]:
+        try:
+            async with orig_async_stream(self, *args, **kwargs) as response:
+                yield response
+        except (APIConnectionError, SSEError):
+            raise
+        except httpx.TransportError as exc:
+            raise wrap_httpx_exception(exc) from exc
+
+    HttpClient.request = patched_request  # type: ignore[method-assign]
+    HttpClient.stream = patched_stream  # type: ignore[method-assign]
+    AsyncHttpClient.request = patched_async_request  # type: ignore[method-assign]
+    AsyncHttpClient.stream = patched_async_stream  # type: ignore[method-assign]
+    HttpClient._wraps_httpx_transport_errors = True  # type: ignore[attr-defined]
+
+
 def run_overrides():
     """
         These are overrides to allow us to make changes to generated code without touching the generated files themselves.
@@ -105,6 +168,9 @@ def run_overrides():
 
     # Override to skip the Authorization header entirely when an empty api_key is passed
     omit_authorization_header_when_api_key_is_empty()
+
+    # Override to wrap raw httpx connection/timeout errors in SDK exceptions
+    wrap_httpx_transport_errors()
 
     # Override to allow access to aliases in EmbedByTypeResponseEmbeddings eg embeddings.float rather than embeddings.float_
     setattr(EmbedByTypeResponseEmbeddings, "__getattr__", allow_access_to_aliases)

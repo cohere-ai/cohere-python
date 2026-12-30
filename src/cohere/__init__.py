@@ -345,8 +345,11 @@ if typing.TYPE_CHECKING:
         V2RerankResponse,
         V2RerankResponseResultsItem,
     )
+    from .manually_maintained.exceptions import APIConnectionError, APITimeoutError
     from .version import __version__
 _dynamic_imports: typing.Dict[str, str] = {
+    "APIConnectionError": ".manually_maintained.exceptions",
+    "APITimeoutError": ".manually_maintained.exceptions",
     "ApiMeta": ".types",
     "ApiMetaApiVersion": ".types",
     "ApiMetaBilledUnits": ".types",
@@ -718,6 +721,8 @@ def __dir__():
 
 
 __all__ = [
+    "APIConnectionError",
+    "APITimeoutError",
     "ApiMeta",
     "ApiMetaApiVersion",
     "ApiMetaBilledUnits",
