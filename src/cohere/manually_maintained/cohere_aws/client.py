@@ -33,6 +33,7 @@ class Client:
         if os.environ.get("AWS_DEFAULT_REGION") is None and aws_region is not None:
             os.environ["AWS_DEFAULT_REGION"] = aws_region
 
+        has_explicit_creds = any(v is not None for v in (aws_access_key, aws_secret_key, aws_session_token))
         boto_kwargs: Dict[str, Any] = {"region_name": aws_region}
         if aws_access_key is not None:
             boto_kwargs["aws_access_key_id"] = aws_access_key
@@ -41,13 +42,20 @@ class Client:
         if aws_session_token is not None:
             boto_kwargs["aws_session_token"] = aws_session_token
 
+        self._boto_session = lazy_boto3().Session(**boto_kwargs) if has_explicit_creds else None
+        client_factory = self._boto_session.client if self._boto_session is not None else lazy_boto3().client
+        client_kwargs: Dict[str, Any] = {} if self._boto_session is not None else {"region_name": aws_region}
+
         if self.mode == Mode.SAGEMAKER:
-            self._client = lazy_boto3().client("sagemaker-runtime", **boto_kwargs)
-            self._service_client = lazy_boto3().client("sagemaker", **boto_kwargs)
-            self._sess = lazy_sagemaker().Session(sagemaker_client=self._service_client)
+            self._client = client_factory("sagemaker-runtime", **client_kwargs)
+            self._service_client = client_factory("sagemaker", **client_kwargs)
+            sess_kwargs: Dict[str, Any] = {"sagemaker_client": self._service_client}
+            if self._boto_session is not None:
+                sess_kwargs["boto_session"] = self._boto_session
+            self._sess = lazy_sagemaker().Session(**sess_kwargs)
         elif self.mode == Mode.BEDROCK:
-            self._client = lazy_boto3().client("bedrock-runtime", **boto_kwargs)
-            self._service_client = lazy_boto3().client("bedrock", **boto_kwargs)
+            self._client = client_factory("bedrock-runtime", **client_kwargs)
+            self._service_client = client_factory("bedrock", **client_kwargs)
             self._sess = None
             self._endpoint_name = None
 
@@ -205,7 +213,7 @@ class Client:
                 role = f"arn:aws:iam::{accountID}:role/ServiceRoleSagemaker"
             else:
                 try:
-                    role = lazy_sagemaker().get_execution_role()
+                    role = lazy_sagemaker().get_execution_role(sagemaker_session=self._sess)
                 except ValueError:
                     print("Using default role: 'ServiceRoleSagemaker'.")
                     role = "ServiceRoleSagemaker"
@@ -806,7 +814,11 @@ class Client:
 
         current_filepath = f"{s3_models_dir}{job_name}/output/model.tar.gz"
 
-        s3_resource = lazy_boto3().resource("s3")
+        s3_resource = (
+            self._boto_session.resource("s3")
+            if getattr(self, "_boto_session", None) is not None
+            else lazy_boto3().resource("s3")
+        )
 
         # Copy new model to root of output_model_dir
         bucket, old_key = lazy_sagemaker().s3.parse_s3_url(current_filepath)
@@ -873,7 +885,11 @@ class Client:
         job_name = estimator.latest_training_job.name
         current_filepath = f"{s3_output_dir}{job_name}/output/model.tar.gz"
 
-        s3_resource = lazy_boto3().resource("s3")
+        s3_resource = (
+            self._boto_session.resource("s3")
+            if getattr(self, "_boto_session", None) is not None
+            else lazy_boto3().resource("s3")
+        )
 
         # Copy the exported TensorRT-LLM engine to the root of s3_output_dir
         bucket, old_key = lazy_sagemaker().s3.parse_s3_url(current_filepath)

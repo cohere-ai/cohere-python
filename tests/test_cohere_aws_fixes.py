@@ -109,3 +109,33 @@ def test_sagemaker_client_sets_finetuning_none_on_init_failure_and_forwards_cred
             aws_secret_key="sk",
             aws_session_token="st",
         )
+
+
+def test_cohere_aws_client_uses_explicit_credentials_for_sagemaker_session() -> None:
+    mock_boto3 = MagicMock()
+    mock_boto_sess = MagicMock()
+    mock_boto3.Session.return_value = mock_boto_sess
+    mock_sagemaker = MagicMock()
+
+    with patch("cohere.manually_maintained.cohere_aws.client.lazy_boto3", return_value=mock_boto3), patch(
+        "cohere.manually_maintained.cohere_aws.client.lazy_sagemaker", return_value=mock_sagemaker
+    ):
+        client = CohereAwsClient(
+            aws_region="us-east-1",
+            mode=Mode.SAGEMAKER,
+            aws_access_key="ak",
+            aws_secret_key="sk",
+            aws_session_token="st",
+        )
+
+    assert client._boto_session is mock_boto_sess
+    mock_boto3.Session.assert_called_once_with(
+        region_name="us-east-1",
+        aws_access_key_id="ak",
+        aws_secret_access_key="sk",
+        aws_session_token="st",
+    )
+    mock_sagemaker.Session.assert_called_once_with(
+        sagemaker_client=client._service_client,
+        boto_session=mock_boto_sess,
+    )
