@@ -23,9 +23,11 @@ class _FailingAsyncTransport(httpx.AsyncBaseTransport):
 
 
 def test_top_level_exports_and_inheritance() -> None:
+    assert issubclass(cohere.APIConnectionError, httpx.TransportError)
     assert issubclass(cohere.APIConnectionError, httpx.RequestError)
     assert issubclass(cohere.APITimeoutError, cohere.APIConnectionError)
     assert issubclass(cohere.APITimeoutError, httpx.TimeoutException)
+    assert issubclass(cohere.APITimeoutError, httpx.TransportError)
 
 
 def test_sync_connect_error_wrapped() -> None:
@@ -128,3 +130,37 @@ async def test_async_stream_error_wrapped() -> None:
             pass
 
     assert exc_info.value.__cause__ is orig
+
+
+def test_non_transport_request_errors_not_wrapped() -> None:
+    for err in (httpx.DecodingError("bad gzip"), httpx.TooManyRedirects("loop")):
+        client = cohere.ClientV2(
+            api_key="dummy",
+            max_retries=0,
+            httpx_client=httpx.Client(transport=_FailingSyncTransport(err)),
+        )
+        with pytest.raises(type(err)) as exc_info:
+            client.rerank(model="rerank-v3.5", query="q", documents=["a"])
+        assert not isinstance(exc_info.value, cohere.APIConnectionError)
+
+
+def test_sse_error_not_wrapped_as_connection_error() -> None:
+    from cohere.core.http_sse._exceptions import SSEError
+
+    class _NonSseTransport(httpx.BaseTransport):
+        def handle_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, headers={"content-type": "application/json"}, content=b"{}")
+
+    client = cohere.ClientV2(
+        api_key="dummy",
+        max_retries=0,
+        httpx_client=httpx.Client(transport=_NonSseTransport()),
+    )
+    with pytest.raises(SSEError) as exc_info:
+        list(
+            client.chat_stream(
+                model="command-a-03-2025",
+                messages=[cohere.UserChatMessageV2(content="hi")],
+            )
+        )
+    assert not isinstance(exc_info.value, cohere.APIConnectionError)

@@ -99,8 +99,9 @@ def omit_authorization_header_when_api_key_is_empty() -> None:
 
 
 def wrap_httpx_transport_errors() -> None:
-    """Wrap raw httpx.RequestError exceptions in SDK APIConnectionError / APITimeoutError."""
+    """Wrap raw httpx.TransportError exceptions in SDK APIConnectionError / APITimeoutError."""
     from .core.http_client import AsyncHttpClient, HttpClient
+    from .core.http_sse._exceptions import SSEError
 
     if getattr(HttpClient, "_wraps_httpx_transport_errors", False):
         return
@@ -113,9 +114,9 @@ def wrap_httpx_transport_errors() -> None:
     def patched_request(self: HttpClient, *args: typing.Any, **kwargs: typing.Any) -> httpx.Response:
         try:
             return orig_request(self, *args, **kwargs)
-        except APIConnectionError:
+        except (APIConnectionError, SSEError):
             raise
-        except httpx.RequestError as exc:
+        except httpx.TransportError as exc:
             raise wrap_httpx_exception(exc) from exc
 
     @contextmanager
@@ -125,9 +126,9 @@ def wrap_httpx_transport_errors() -> None:
         try:
             with orig_stream(self, *args, **kwargs) as response:
                 yield response
-        except APIConnectionError:
+        except (APIConnectionError, SSEError):
             raise
-        except httpx.RequestError as exc:
+        except httpx.TransportError as exc:
             raise wrap_httpx_exception(exc) from exc
 
     async def patched_async_request(
@@ -135,9 +136,9 @@ def wrap_httpx_transport_errors() -> None:
     ) -> httpx.Response:
         try:
             return await orig_async_request(self, *args, **kwargs)
-        except APIConnectionError:
+        except (APIConnectionError, SSEError):
             raise
-        except httpx.RequestError as exc:
+        except httpx.TransportError as exc:
             raise wrap_httpx_exception(exc) from exc
 
     @asynccontextmanager
@@ -147,9 +148,9 @@ def wrap_httpx_transport_errors() -> None:
         try:
             async with orig_async_stream(self, *args, **kwargs) as response:
                 yield response
-        except APIConnectionError:
+        except (APIConnectionError, SSEError):
             raise
-        except httpx.RequestError as exc:
+        except httpx.TransportError as exc:
             raise wrap_httpx_exception(exc) from exc
 
     HttpClient.request = patched_request  # type: ignore[method-assign]
