@@ -461,33 +461,52 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
         texts_batches = [textsarr[i : i + embed_batch_size] for i in range(0, len(textsarr), embed_batch_size)]
 
         semaphore = asyncio.Semaphore(max_concurrency) if max_concurrency is not None else None
+        failed = False
 
         async def _embed_batch(text_batch: typing.Sequence[str]) -> EmbedResponse:
+            nonlocal failed
             if semaphore is None:
-                return await AsyncBaseCohere.embed(
-                    self,
-                    texts=text_batch,
-                    model=model,
-                    input_type=input_type,
-                    embedding_types=embedding_types,
-                    truncate=truncate,
-                    request_options=request_options,
-                )
+                if failed:
+                    raise asyncio.CancelledError
+                try:
+                    return await AsyncBaseCohere.embed(
+                        self,
+                        texts=text_batch,
+                        model=model,
+                        input_type=input_type,
+                        embedding_types=embedding_types,
+                        truncate=truncate,
+                        request_options=request_options,
+                    )
+                except BaseException:
+                    failed = True
+                    raise
             async with semaphore:
-                return await AsyncBaseCohere.embed(
-                    self,
-                    texts=text_batch,
-                    model=model,
-                    input_type=input_type,
-                    embedding_types=embedding_types,
-                    truncate=truncate,
-                    request_options=request_options,
-                )
+                if failed:
+                    raise asyncio.CancelledError
+                try:
+                    return await AsyncBaseCohere.embed(
+                        self,
+                        texts=text_batch,
+                        model=model,
+                        input_type=input_type,
+                        embedding_types=embedding_types,
+                        truncate=truncate,
+                        request_options=request_options,
+                    )
+                except BaseException:
+                    failed = True
+                    raise
 
-        responses = typing.cast(
-            typing.List[EmbedResponse],
-            await asyncio.gather(*[_embed_batch(text_batch) for text_batch in texts_batches]),
-        )
+        tasks = [asyncio.create_task(_embed_batch(text_batch)) for text_batch in texts_batches]
+        try:
+            responses = typing.cast(typing.List[EmbedResponse], await asyncio.gather(*tasks))
+        except BaseException:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
 
         return merge_embed_responses(responses)
 
