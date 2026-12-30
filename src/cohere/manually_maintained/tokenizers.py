@@ -33,7 +33,7 @@ def get_hf_tokenizer(co: "Client", model: str) -> Tokenizer:
         logger.info(f"Downloading tokenizer for model {model}. Size is {size} MBs.")
     except Exception as e:
         # Skip the size logging, this is not critical.
-        logger.warn(f"Failed to get the size of the tokenizer config: {e}")
+        logger.warning(f"Failed to get the size of the tokenizer config: {e}")
 
     response = requests.get(tokenizer_url, timeout=TOKENIZER_REQUEST_TIMEOUT)
     response.raise_for_status()
@@ -73,7 +73,7 @@ async def async_get_hf_tokenizer(co: "AsyncClient", model: str) -> Tokenizer:
         logger.info(f"Downloading tokenizer for model {model}. Size is {size} MBs.")
     except Exception as e:
         # Skip the size logging, this is not critical.
-        logger.warn(f"Failed to get the size of the tokenizer config: {e}")
+        logger.warning(f"Failed to get the size of the tokenizer config: {e}")
 
     response = await loop.run_in_executor(
         None, functools.partial(requests.get, tokenizer_url, timeout=TOKENIZER_REQUEST_TIMEOUT)

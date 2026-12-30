@@ -4,15 +4,23 @@ import re
 import typing
 
 import httpx
-from httpx import URL, SyncByteStream, ByteStream
-
-from . import GenerateStreamedResponse, Generation, \
-    NonStreamedChatResponse, EmbedResponse, StreamedChatResponse, RerankResponse, ApiMeta, ApiMetaTokens, \
-    ApiMetaBilledUnits
+from . import (
+    ApiMeta,
+    ApiMetaBilledUnits,
+    ApiMetaTokens,
+    EmbedResponse,
+    GenerateStreamedResponse,
+    Generation,
+    NonStreamedChatResponse,
+    RerankResponse,
+    StreamedChatResponse,
+)
 from .client import Client, ClientEnvironment
+from .client_v2 import ClientV2
 from .core import construct_type
 from .manually_maintained.lazy_aws_deps import lazy_boto3, lazy_botocore
-from .client_v2 import ClientV2
+from httpx import URL, ByteStream, SyncByteStream
+
 
 class AwsClient(Client):
     def __init__(
@@ -149,7 +157,8 @@ def stream_generator(response: httpx.Response, endpoint: str) -> typing.Iterator
                     response_type = stream_response_mapping[endpoint]
                     parsed = typing.cast(response_type,  # type: ignore
                                          construct_type(type_=response_type, object_=streamed_obj))
-                    yield (json.dumps(parsed.dict()) + "\n").encode("utf-8")  # type: ignore
+                    parsed_dict = parsed.model_dump() if hasattr(parsed, "model_dump") else parsed.dict()  # type: ignore
+                    yield (json.dumps(parsed_dict) + "\n").encode("utf-8")
 
 
 def map_token_counts(response: httpx.Response) -> ApiMeta:
@@ -177,14 +186,16 @@ def map_response_from_bedrock():
         else:
             response_type = response_mapping[endpoint]
             response_obj = json.loads(response.read())
-            response_obj["meta"] = map_token_counts(response).dict()
+            meta = map_token_counts(response)
+            response_obj["meta"] = meta.model_dump() if hasattr(meta, "model_dump") else meta.dict()
             cast_obj: typing.Any = typing.cast(response_type,  # type: ignore
                                    construct_type(
                                        type_=response_type,
                                        # type: ignore
                                        object_=response_obj))
 
-            output = iter([json.dumps(cast_obj.dict()).encode("utf-8")])
+            cast_dict = cast_obj.model_dump() if hasattr(cast_obj, "model_dump") else cast_obj.dict()
+            output = iter([json.dumps(cast_dict).encode("utf-8")])
 
         response.stream = Streamer(output)
         

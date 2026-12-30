@@ -8,7 +8,7 @@ from .config import embed_stream_batch_size
 from .core import RequestOptions
 from .environment import ClientEnvironment
 from .manually_maintained.streaming_embed import StreamedEmbedding, extract_embeddings_from_response
-from .types import EmbedInput, EmbedInputType, EmbeddingType
+from .types import EmbeddingType, EmbedInput, EmbedInputType
 from .v2.client import OMIT, AsyncRawV2Client, AsyncV2Client, RawV2Client, V2Client
 from .v2.types import V2EmbedRequestTruncate
 
@@ -135,7 +135,8 @@ class ClientV2(V2Client, Client):  # type: ignore
                 request_options=request_options,
             )
 
-            yield from extract_embeddings_from_response(response.dict(), batch if has_texts else [], batch_start)
+            response_data = response.model_dump() if hasattr(response, "model_dump") else response.dict()
+            yield from extract_embeddings_from_response(response_data, batch if has_texts else [], batch_start)
 
 
 class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore

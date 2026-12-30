@@ -1,17 +1,29 @@
 import asyncio
 import csv
 import json
+import logging
 import time
 import typing
 from typing import Optional
 
 import requests
-from fastavro import parse_schema, reader, writer
-
-from . import EmbedResponse, EmbeddingsFloatsEmbedResponse, EmbeddingsByTypeEmbedResponse, ApiMeta, \
-    EmbedByTypeResponseEmbeddings, ApiMetaBilledUnits, EmbedJob, CreateEmbedJobResponse, Dataset
+from . import (
+    ApiMeta,
+    ApiMetaBilledUnits,
+    CreateEmbedJobResponse,
+    Dataset,
+    EmbedByTypeResponseEmbeddings,
+    EmbeddingsByTypeEmbedResponse,
+    EmbeddingsFloatsEmbedResponse,
+    EmbedJob,
+    EmbedResponse,
+)
 from .datasets import DatasetsCreateResponse, DatasetsGetResponse
 from .overrides import get_fields
+from fastavro import parse_schema, reader, writer
+
+logger = logging.getLogger(__name__)
+DATASET_DOWNLOAD_TIMEOUT = (10, 60)
 
 # Note: utils.py does NOT call run_overrides() itself - that's done in client.py
 # which imports utils.py. This ensures overrides are applied when client is used.
@@ -26,7 +38,7 @@ def get_success_states():
 
 
 def get_failed_states():
-    return {"unknown", "failed", "skipped", "cancelled", "failed"}
+    return {"unknown", "failed", "skipped", "cancelled"}
 
 
 def get_id(
@@ -75,7 +87,7 @@ def wait(
         cohere: typing.Any,
         awaitable: CreateEmbedJobResponse,
         timeout: Optional[float] = None,
-        interval: float = 10,
+        interval: float = 2,
 ) -> EmbedJob:
     ...
 
@@ -85,7 +97,7 @@ def wait(
         cohere: typing.Any,
         awaitable: DatasetsCreateResponse,
         timeout: Optional[float] = None,
-        interval: float = 10,
+        interval: float = 2,
 ) -> DatasetsGetResponse:
     ...
 
@@ -106,12 +118,12 @@ def wait(
             raise TimeoutError(f"wait timed out after {timeout} seconds")
 
         time.sleep(interval)
-        print("...")
+        logger.debug("...")
 
         job = get_job(cohere, awaitable)
 
     if get_validation_status(job) in failed_states:
-        raise Exception(get_failure_reason(job))
+        raise RuntimeError(get_failure_reason(job))
 
     return job
 
@@ -152,12 +164,12 @@ async def async_wait(
             raise TimeoutError(f"wait timed out after {timeout} seconds")
 
         await asyncio.sleep(interval)
-        print("...")
+        logger.debug("...")
 
         job = await async_get_job(cohere, awaitable)
 
     if get_validation_status(job) in failed_states:
-        raise Exception(get_failure_reason(job))
+        raise RuntimeError(get_failure_reason(job))
 
     return job
 
@@ -241,7 +253,10 @@ def merge_embed_responses(responses: typing.List[EmbedResponse]) -> EmbedRespons
             for field in fields
         }
 
-        embeddings_by_type_merged = EmbedByTypeResponseEmbeddings.parse_obj(merged_dicts)
+        if hasattr(EmbedByTypeResponseEmbeddings, "model_validate"):
+            embeddings_by_type_merged = EmbedByTypeResponseEmbeddings.model_validate(merged_dicts)
+        else:
+            embeddings_by_type_merged = EmbedByTypeResponseEmbeddings.parse_obj(merged_dicts)
 
         return EmbeddingsByTypeEmbedResponse(
             response_type="embeddings_by_type",
@@ -279,13 +294,16 @@ def save_csv(dataset: Dataset, filepath: str):
             writer.writerow(data)
 
 
-def dataset_generator(dataset: Dataset):
+def dataset_generator(
+    dataset: Dataset,
+    timeout: typing.Union[float, typing.Tuple[float, float]] = DATASET_DOWNLOAD_TIMEOUT,
+):
     if not dataset.dataset_parts:
         raise ValueError("Dataset does not have dataset_parts")
     for part in dataset.dataset_parts:
         if not part.url:
             raise ValueError("Dataset part does not have a url")
-        with requests.get(part.url, stream=True) as resp:
+        with requests.get(part.url, stream=True, timeout=timeout) as resp:
             for record in reader(resp.raw):  # type: ignore
                 yield record
 
@@ -300,7 +318,7 @@ class SdkUtils:
             return save_csv(dataset, filepath)
         if format == "avro":
             return save_avro(dataset, filepath)
-        raise Exception(f"unsupported format must be one of : {supported_formats}")
+        raise ValueError(f"unsupported format must be one of : {supported_formats}")
 
 
 class SyncSdkUtils(SdkUtils):
