@@ -784,7 +784,7 @@ class Client:
 
         if role is None:
             try:
-                role = lazy_sagemaker().get_execution_role()
+                role = lazy_sagemaker().get_execution_role(sagemaker_session=self._sess)
             except ValueError:
                 print("Using default role: 'ServiceRoleSagemaker'.")
                 role = "ServiceRoleSagemaker"
@@ -859,7 +859,7 @@ class Client:
 
         if role is None:
             try:
-                role = lazy_sagemaker().get_execution_role()
+                role = lazy_sagemaker().get_execution_role(sagemaker_session=self._sess)
             except ValueError:
                 print("Using default role: 'ServiceRoleSagemaker'.")
                 role = "ServiceRoleSagemaker"
