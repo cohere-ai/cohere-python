@@ -1,24 +1,23 @@
 import asyncio
+import logging
 import os
 import typing
 from concurrent.futures import ThreadPoolExecutor
-from tokenizers import Tokenizer  # type: ignore
-import logging
 
 import httpx
-
-from cohere.types.detokenize_response import DetokenizeResponse
-from cohere.types.tokenize_response import TokenizeResponse
-
-from . import EmbedResponse, EmbedInputType, EmbeddingType, EmbedRequestTruncate
-from .base_client import BaseCohere, AsyncBaseCohere, OMIT
+from . import EmbeddingType, EmbedInputType, EmbedRequestTruncate, EmbedResponse
+from .base_client import OMIT, AsyncBaseCohere, BaseCohere
 from .config import embed_batch_size, embed_stream_batch_size
 from .core import RequestOptions
 from .environment import ClientEnvironment
-from .manually_maintained.cache import CacheMixin
 from .manually_maintained import tokenizers as local_tokenizers
+from .manually_maintained.cache import CacheMixin
 from .overrides import run_overrides
-from .utils import wait, async_wait, merge_embed_responses, SyncSdkUtils, AsyncSdkUtils
+from .utils import AsyncSdkUtils, SyncSdkUtils, async_wait, merge_embed_responses, wait
+from tokenizers import Tokenizer  # type: ignore
+
+from cohere.types.detokenize_response import DetokenizeResponse
+from cohere.types.tokenize_response import TokenizeResponse
 
 logger = logging.getLogger(__name__)
 run_overrides()
@@ -440,6 +439,7 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
         truncate: typing.Optional[EmbedRequestTruncate] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
         batching: typing.Optional[bool] = True,
+        max_concurrency: typing.Optional[int] = 64,
     ) -> EmbedResponse:
         # skip batching for images for now
         if batching is False or images is not OMIT:
@@ -454,14 +454,22 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
                 request_options=request_options,
             )
 
-        textsarr: typing.Sequence[str]  = texts if texts is not OMIT and texts is not None else []
+        if max_concurrency is not None and max_concurrency < 1:
+            raise ValueError("max_concurrency must be at least 1")
+
+        textsarr: typing.Sequence[str] = texts if texts is not OMIT and texts is not None else []
         texts_batches = [textsarr[i : i + embed_batch_size] for i in range(0, len(textsarr), embed_batch_size)]
 
-        responses = typing.cast(
-            typing.List[EmbedResponse],
-            await asyncio.gather(
-                *[
-                    AsyncBaseCohere.embed(
+        semaphore = asyncio.Semaphore(max_concurrency) if max_concurrency is not None else None
+        failed = False
+
+        async def _embed_batch(text_batch: typing.Sequence[str]) -> EmbedResponse:
+            nonlocal failed
+            if semaphore is None:
+                if failed:
+                    raise asyncio.CancelledError
+                try:
+                    return await AsyncBaseCohere.embed(
                         self,
                         texts=text_batch,
                         model=model,
@@ -470,12 +478,80 @@ class AsyncClient(AsyncBaseCohere, CacheMixin):
                         truncate=truncate,
                         request_options=request_options,
                     )
-                    for text_batch in texts_batches
-                ]
-            ),
-        )
+                except BaseException:
+                    failed = True
+                    raise
+            async with semaphore:
+                if failed:
+                    raise asyncio.CancelledError
+                try:
+                    return await AsyncBaseCohere.embed(
+                        self,
+                        texts=text_batch,
+                        model=model,
+                        input_type=input_type,
+                        embedding_types=embedding_types,
+                        truncate=truncate,
+                        request_options=request_options,
+                    )
+                except BaseException:
+                    failed = True
+                    raise
+
+        tasks = [asyncio.create_task(_embed_batch(text_batch)) for text_batch in texts_batches]
+        try:
+            responses = typing.cast(typing.List[EmbedResponse], await asyncio.gather(*tasks))
+        except BaseException:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
 
         return merge_embed_responses(responses)
+
+    async def embed_stream(
+        self,
+        *,
+        texts: typing.Sequence[str],
+        model: typing.Optional[str] = OMIT,
+        input_type: typing.Optional[EmbedInputType] = OMIT,
+        embedding_types: typing.Optional[typing.Sequence[EmbeddingType]] = OMIT,
+        truncate: typing.Optional[EmbedRequestTruncate] = OMIT,
+        batch_size: int = embed_stream_batch_size,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.AsyncIterator[typing.Any]:
+        """
+        Async memory-efficient embed that yields embeddings one batch at a time.
+
+        Processes texts in batches and yields individual StreamedEmbedding objects
+        as each batch completes, without holding all embeddings in memory.
+        """
+        from .manually_maintained.streaming_embed import extract_embeddings_from_response
+
+        if not texts:
+            return
+        if batch_size < 1:
+            raise ValueError("batch_size must be at least 1")
+
+        texts_list = list(texts)
+
+        for batch_start in range(0, len(texts_list), batch_size):
+            batch_texts = texts_list[batch_start : batch_start + batch_size]
+
+            response = await AsyncBaseCohere.embed(
+                self,
+                texts=batch_texts,
+                model=model,
+                input_type=input_type,
+                embedding_types=embedding_types,
+                truncate=truncate,
+                request_options=request_options,
+            )
+
+            response_data = response.dict() if hasattr(response, "dict") else response.__dict__
+            for item in extract_embeddings_from_response(response_data, batch_texts, batch_start):
+                yield item
 
     """
     The following methods have been moved or deprecated in cohere==5.0.0. Please update your usage.

@@ -8,7 +8,7 @@ from .config import embed_stream_batch_size
 from .core import RequestOptions
 from .environment import ClientEnvironment
 from .manually_maintained.streaming_embed import StreamedEmbedding, extract_embeddings_from_response
-from .types import EmbedInput, EmbedInputType, EmbeddingType
+from .types import EmbeddingType, EmbedInput, EmbedInputType
 from .v2.client import OMIT, AsyncRawV2Client, AsyncV2Client, RawV2Client, V2Client
 from .v2.types import V2EmbedRequestTruncate
 
@@ -171,3 +171,48 @@ class AsyncClientV2(AsyncV2Client, AsyncClient):  # type: ignore
             client_wrapper=self._client_wrapper
         )
         self._raw_client = typing.cast(AsyncRawV2Client, _CombinedRawClient(v1_raw, self._raw_client))
+
+    async def embed_stream(  # type: ignore[override]
+        self,
+        *,
+        model: typing.Optional[str] = OMIT,
+        input_type: typing.Optional[EmbedInputType] = OMIT,
+        texts: typing.Optional[typing.Sequence[str]] = OMIT,
+        inputs: typing.Optional[typing.Sequence[EmbedInput]] = OMIT,
+        max_tokens: typing.Optional[int] = OMIT,
+        output_dimension: typing.Optional[int] = OMIT,
+        embedding_types: typing.Optional[typing.Sequence[EmbeddingType]] = OMIT,
+        truncate: typing.Optional[V2EmbedRequestTruncate] = OMIT,
+        priority: typing.Optional[int] = OMIT,
+        batch_size: int = embed_stream_batch_size,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.AsyncIterator[StreamedEmbedding]:
+        """Async memory-efficient v2 embed that yields embeddings one batch at a time."""
+        has_texts = texts is not OMIT and texts is not None
+        has_inputs = inputs is not OMIT and inputs is not None
+        if has_texts == has_inputs:
+            raise ValueError("embed_stream requires exactly one of texts or inputs")
+        if batch_size < 1:
+            raise ValueError("batch_size must be at least 1")
+
+        entries = list(typing.cast(typing.Sequence[typing.Any], texts if has_texts else inputs))
+
+        for batch_start in range(0, len(entries), batch_size):
+            batch = entries[batch_start : batch_start + batch_size]
+
+            response = await AsyncV2Client.embed(
+                self,
+                model=typing.cast(str, model),
+                input_type=typing.cast(EmbedInputType, input_type),
+                texts=batch if has_texts else OMIT,
+                inputs=OMIT if has_texts else batch,
+                max_tokens=max_tokens,
+                output_dimension=output_dimension,
+                embedding_types=embedding_types,
+                truncate=truncate,
+                priority=priority,
+                request_options=request_options,
+            )
+
+            for item in extract_embeddings_from_response(response.dict(), batch if has_texts else [], batch_start):
+                yield item
