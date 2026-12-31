@@ -900,11 +900,30 @@ class TestOciClientTransformations(unittest.TestCase):
         self.assertEqual(chat_req["temperature"], 0.7)
         self.assertEqual(chat_req["stopSequences"], ["END"])
         self.assertEqual(chat_req["frequencyPenalty"], 0.5)
-        self.assertTrue(chat_req["strictTools"])
+        self.assertTrue(chat_req["isStrictToolsEnabled"])
         self.assertEqual(chat_req["responseFormat"], {"type": "json_object"})
         self.assertTrue(chat_req["logprobs"])
-        self.assertEqual(chat_req["toolChoice"], "REQUIRED")
+        self.assertEqual(chat_req["toolsChoice"], "REQUIRED")
         self.assertEqual(chat_req["priority"], 7)
+
+    def test_transform_chat_stream_distinguishes_disabled_and_omitted_tool_controls(self):
+        from cohere.oci_client import transform_request_to_oci
+
+        body = {
+            "model": "command-a-03-2025",
+            "messages": [{"role": "user", "content": "Summarize the previous result."}],
+            "stream": True,
+        }
+        default = transform_request_to_oci("chat", body, "compartment-123", is_v2=True)["chatRequest"]
+        self.assertNotIn("toolsChoice", default)
+        self.assertNotIn("isStrictToolsEnabled", default)
+
+        disabled = {**body, "tool_choice": "NONE", "strict_tools": False}
+        result = transform_request_to_oci("chat", disabled, "compartment-123", is_v2=True)["chatRequest"]
+        self.assertEqual(result["toolsChoice"], "NONE")
+        self.assertIs(result["isStrictToolsEnabled"], False)
+        self.assertNotIn("toolChoice", result)
+        self.assertNotIn("strictTools", result)
 
     def test_v2_client_rejects_v1_request(self):
         """Test OciClientV2 fails when given V1-style 'message' string."""

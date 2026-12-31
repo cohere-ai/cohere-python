@@ -774,7 +774,7 @@ def transform_request_to_oci(
                     oci_tools.append(oci_tool)
                 chat_request["tools"] = oci_tools
             if "strict_tools" in cohere_body:
-                chat_request["strictTools"] = cohere_body["strict_tools"]
+                chat_request["isStrictToolsEnabled"] = cohere_body["strict_tools"]
             if "documents" in cohere_body:
                 chat_request["documents"] = cohere_body["documents"]
             if "citation_options" in cohere_body:
@@ -786,7 +786,7 @@ def transform_request_to_oci(
             if "logprobs" in cohere_body:
                 chat_request["logprobs"] = cohere_body["logprobs"]
             if "tool_choice" in cohere_body:
-                chat_request["toolChoice"] = cohere_body["tool_choice"]
+                chat_request["toolsChoice"] = cohere_body["tool_choice"]
             if "priority" in cohere_body:
                 chat_request["priority"] = cohere_body["priority"]
             # Thinking parameter for Command A Reasoning models
