@@ -622,6 +622,20 @@ def normalize_model_for_oci(model: str) -> str:
     return model
 
 
+def _transform_response_format_to_oci(response_format: typing.Any) -> typing.Any:
+    """Use OCI's response format discriminator and JSON Schema field name."""
+    if not isinstance(response_format, dict):
+        return response_format
+
+    oci_format = response_format.copy()
+    if isinstance(oci_format.get("type"), str):
+        oci_format["type"] = oci_format["type"].upper()
+    if "json_schema" in oci_format:
+        # Cohere v2 renamed schema to json_schema; OCI still expects schema.
+        oci_format["schema"] = oci_format.pop("json_schema")
+    return oci_format
+
+
 def transform_request_to_oci(
     endpoint: str,
     cohere_body: typing.Dict[str, typing.Any],
@@ -780,7 +794,7 @@ def transform_request_to_oci(
             if "citation_options" in cohere_body:
                 chat_request["citationOptions"] = cohere_body["citation_options"]
             if "response_format" in cohere_body:
-                chat_request["responseFormat"] = cohere_body["response_format"]
+                chat_request["responseFormat"] = _transform_response_format_to_oci(cohere_body["response_format"])
             if "safety_mode" in cohere_body and cohere_body["safety_mode"] is not None:
                 chat_request["safetyMode"] = cohere_body["safety_mode"].upper()
             if "logprobs" in cohere_body:
@@ -836,7 +850,7 @@ def transform_request_to_oci(
             if "tool_results" in cohere_body:
                 chat_request["toolResults"] = cohere_body["tool_results"]
             if "response_format" in cohere_body:
-                chat_request["responseFormat"] = cohere_body["response_format"]
+                chat_request["responseFormat"] = _transform_response_format_to_oci(cohere_body["response_format"])
             if "safety_mode" in cohere_body and cohere_body["safety_mode"] is not None:
                 chat_request["safetyMode"] = cohere_body["safety_mode"].upper()
             if "priority" in cohere_body:
