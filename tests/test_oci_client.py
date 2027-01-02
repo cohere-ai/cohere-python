@@ -901,7 +901,7 @@ class TestOciClientTransformations(unittest.TestCase):
         self.assertEqual(chat_req["stopSequences"], ["END"])
         self.assertEqual(chat_req["frequencyPenalty"], 0.5)
         self.assertTrue(chat_req["strictTools"])
-        self.assertEqual(chat_req["responseFormat"], {"type": "json_object"})
+        self.assertEqual(chat_req["responseFormat"], {"type": "JSON_OBJECT"})
         self.assertTrue(chat_req["logprobs"])
         self.assertEqual(chat_req["toolChoice"], "REQUIRED")
         self.assertEqual(chat_req["priority"], 7)
